@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>지하철 역 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5FD6;text-decoration:none}a:hover{color:#174AA8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F6F9; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #15181E; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-bottom: 1px solid #E3E7ED">
+    <a href="Main.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="width: 24px; height: 24px; border-radius: 12px; background: #007F39; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+    <h1 style="margin: 0 0 0 6px; font-size: 19px; font-weight: 700">강남역</h1>
+    <span style="font-size: 12px; color: #5B6270; margin-left: 4px">07:42:10 갱신</span>
+    <button aria-label="즐겨찾기 해제" style="margin-left: auto; width: 44px; height: 44px; border: none; background: none; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#F5A623" stroke="#F5A623" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"></path></svg>
+    </button>
+  </header>
+
+  <main style="flex: 1; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section aria-label="노선 실시간 위치" style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 700">노선 실시간 위치 · 전후 3역</h2>
+        <span style="font-size: 11px; color: #5B6270">■ 도착 예정 □ 출발함</span>
+      </div>
+      <div style="position: relative; width: 326px; height: 172px">
+        <span style="position: absolute; left: 0; top: 0; font-size: 11px; color: #5B6270">내선 → 삼성 방면</span>
+        <span style="position: absolute; right: 0; top: 156px; font-size: 11px; color: #5B6270">← 방배 방면 외선</span>
+
+        <div style="position: absolute; left: 0; top: 58px; width: 326px; height: 4px; background: #00A84D; border-radius: 2px"></div>
+        <div style="position: absolute; left: 0; top: 108px; width: 326px; height: 4px; background: #00A84D; border-radius: 2px"></div>
+
+        <div style="position: absolute; left: 0; top: 54px; width: 326px; height: 62px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">방배</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">서초</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">교대</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 10px; height: 10px; border-radius: 7px; background: #00A84D; border: 2px solid #15181E"></span><span style="font-size: 12px; font-weight: 700; color: #15181E">강남</span><span style="width: 10px; height: 10px; border-radius: 7px; background: #00A84D; border: 2px solid #15181E"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">역삼</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">선릉</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span><span style="font-size: 11px; color: #5B6270">삼성</span><span style="width: 8px; height: 8px; border-radius: 6px; background: #FFFFFF; border: 2px solid #00A84D"></span></div>
+        </div>
+
+        <span style="position: absolute; left: 1px; top: 26px; width: 44px; height: 22px; border-radius: 6px; background: #1F5FD6; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2242</span>
+        <span style="position: absolute; left: 48px; top: 26px; width: 44px; height: 22px; border-radius: 6px; background: #1F5FD6; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2238</span>
+        <span style="position: absolute; left: 118px; top: 26px; width: 44px; height: 22px; border-radius: 6px; background: #1F5FD6; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #CFE0FF">2234</span>
+        <span style="position: absolute; left: 211px; top: 26px; width: 44px; height: 22px; box-sizing: border-box; border-radius: 6px; background: #FFFFFF; border: 1.5px solid #8A93A3; color: #5B6270; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2230</span>
+
+        <span style="position: absolute; left: 24px; top: 124px; width: 44px; height: 22px; box-sizing: border-box; border-radius: 6px; background: #FFFFFF; border: 1.5px solid #8A93A3; color: #5B6270; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2109</span>
+        <span style="position: absolute; left: 94px; top: 124px; width: 44px; height: 22px; box-sizing: border-box; border-radius: 6px; background: #FFFFFF; border: 1.5px solid #8A93A3; color: #5B6270; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2113</span>
+        <span style="position: absolute; left: 188px; top: 124px; width: 44px; height: 22px; border-radius: 6px; background: #1F5FD6; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2117</span>
+        <span style="position: absolute; left: 258px; top: 124px; width: 44px; height: 22px; border-radius: 6px; background: #1F5FD6; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2121</span>
+      </div>
+    </section>
+
+    <div role="tablist" aria-label="방향" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E6EAF0; border-radius: 12px; padding: 4px">
+      <button role="tab" aria-selected="true" style="height: 40px; border: none; border-radius: 9px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; color: #15181E">내선 · 역삼 방면</button>
+      <button role="tab" aria-selected="false" style="height: 40px; border: none; border-radius: 9px; background: transparent; font-family: inherit; font-size: 14px; color: #5B6270">외선 · 교대 방면</button>
+    </div>
+
+    <section style="background: #FFFFFF; border-radius: 16px; padding: 6px 16px; display: flex; flex-direction: column">
+      <h3 style="margin: 8px 0 2px; font-size: 13px; font-weight: 700; color: #5B6270">도착 예정</h3>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF1F5">
+        <span style="width: 48px; font-size: 14px; font-weight: 700">2234</span>
+        <div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 14px">교대 → 강남 진입</span><span style="font-size: 12px; color: #5B6270">성수행</span></div>
+        <span style="font-size: 16px; font-weight: 700; color: #1F5FD6">곧 도착</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF1F5">
+        <span style="width: 48px; font-size: 14px; font-weight: 700">2238</span>
+        <div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 14px">서초 출발</span><span style="font-size: 12px; color: #5B6270">내선순환 · 2역 전</span></div>
+        <span style="font-size: 16px; font-weight: 700">4분</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF1F5">
+        <span style="width: 48px; font-size: 14px; font-weight: 700">2242</span>
+        <div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 14px">방배 도착</span><span style="font-size: 12px; color: #5B6270">성수행 · 3역 전</span></div>
+        <span style="font-size: 16px; font-weight: 700">7분</span>
+      </div>
+      <h3 style="margin: 12px 0 2px; font-size: 13px; font-weight: 700; color: #5B6270">출발한 열차</h3>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF1F5; color: #5B6270">
+        <span style="width: 48px; font-size: 14px; font-weight: 700">2230</span>
+        <span style="font-size: 14px; flex: 1">역삼 → 선릉 이동 중</span>
+        <span style="font-size: 13px">2분 전 출발</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; color: #5B6270">
+        <span style="width: 48px; font-size: 14px; font-weight: 700">2226</span>
+        <span style="font-size: 14px; flex: 1">삼성 도착</span>
+        <span style="font-size: 13px">5분 전 출발</span>
+      </div>
+    </section>
+  </main>
+
+  <nav aria-label="하단 메뉴" style="height: 64px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E3E7ED; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">홈</a>
+    <a href="Subway.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #15181E">지하철</a>
+    <a href="Bus.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">버스</a>
+    <a href="Settings.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">설정</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

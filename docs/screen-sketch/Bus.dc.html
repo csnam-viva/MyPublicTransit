@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>버스 정류장 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5FD6;text-decoration:none}a:hover{color:#174AA8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F6F9; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #15181E; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="padding: 6px 8px 10px; display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-bottom: 1px solid #E3E7ED">
+    <a href="Main.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-size: 19px; font-weight: 700">강남역.신분당선</h1>
+      <span style="font-size: 12px; color: #5B6270">정류장 22-009 · 신논현 방면 · 07:42:10 갱신</span>
+    </div>
+    <button aria-label="즐겨찾기 해제" style="margin-left: auto; width: 44px; height: 44px; border: none; background: none; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#F5A623" stroke="#F5A623" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"></path></svg>
+    </button>
+  </header>
+
+  <main style="flex: 1; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section aria-label="볼 버스 고르기" style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 700">내 버스만 보기</h2>
+        <button role="switch" aria-checked="true" aria-label="내 버스만 보기" style="margin-left: auto; width: 52px; height: 30px; border: none; border-radius: 15px; background: #1F5FD6; position: relative; padding: 0">
+          <span style="position: absolute; right: 3px; top: 3px; width: 24px; height: 24px; border-radius: 12px; background: #FFFFFF"></span>
+        </button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button aria-pressed="true" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid #1F5FD6; background: #EAF1FF; font-family: inherit; font-size: 14px; font-weight: 700; color: #174AA8">✓ 146</button>
+        <button aria-pressed="true" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid #1F5FD6; background: #EAF1FF; font-family: inherit; font-size: 14px; font-weight: 700; color: #174AA8">✓ 341</button>
+        <button aria-pressed="true" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid #1F5FD6; background: #EAF1FF; font-family: inherit; font-size: 14px; font-weight: 700; color: #174AA8">✓ M4403</button>
+        <button aria-pressed="false" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #D9DEE6; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #5B6270">360</button>
+        <button aria-pressed="false" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #D9DEE6; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #5B6270">740</button>
+        <button aria-pressed="false" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #D9DEE6; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #5B6270">3412</button>
+        <button aria-pressed="false" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #D9DEE6; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #5B6270">9404</button>
+      </div>
+    </section>
+
+    <section aria-label="도착 예정 버스" style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px; display: flex; flex-direction: column">
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #EEF1F5">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px">
+          <span style="width: 64px; height: 28px; border-radius: 6px; background: #2F55B5; color: #FFFFFF; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">146</span>
+          <span style="font-size: 11px; color: #5B6270">간선</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 20px; font-weight: 700">4분</span><span style="font-size: 12px; color: #5B6270">3정류장 전</span></div>
+          <span style="font-size: 13px; color: #5B6270">다음 15분 · 9정류장 전</span>
+          <span style="font-size: 12px; color: #1E6B34">● 여유 · 저상</span>
+        </div>
+        <button aria-label="146번 도착 알림" style="width: 44px; height: 44px; border: 1px solid #D9DEE6; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>
+        </button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #EEF1F5">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px">
+          <span style="width: 64px; height: 28px; border-radius: 6px; background: #2F55B5; color: #FFFFFF; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">341</span>
+          <span style="font-size: 11px; color: #5B6270">간선</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 20px; font-weight: 700">7분</span><span style="font-size: 12px; color: #5B6270">5정류장 전</span></div>
+          <span style="font-size: 13px; color: #5B6270">다음 19분 · 12정류장 전</span>
+          <span style="font-size: 12px; color: #8A4B00">● 보통</span>
+        </div>
+        <button aria-label="341번 도착 알림" style="width: 44px; height: 44px; border: none; border-radius: 22px; background: #1F5FD6; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>
+        </button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px 0">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px">
+          <span style="width: 64px; height: 28px; border-radius: 6px; background: #C62828; color: #FFFFFF; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">M4403</span>
+          <span style="font-size: 11px; color: #5B6270">광역</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 20px; font-weight: 700">12분</span><span style="font-size: 12px; color: #5B6270">7정류장 전</span></div>
+          <span style="font-size: 13px; color: #5B6270">다음 32분</span>
+          <span style="font-size: 12px; color: #1E6B34">● 빈자리 14석</span>
+        </div>
+        <button aria-label="M4403번 도착 알림" style="width: 44px; height: 44px; border: 1px solid #D9DEE6; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>
+        </button>
+      </div>
+    </section>
+
+    <button style="height: 48px; border: 1px solid #D9DEE6; border-radius: 12px; background: #FFFFFF; font-family: inherit; font-size: 14px; color: #15181E">숨긴 버스 4개 보기 ▾</button>
+    <p style="margin: 0; font-size: 12px; color: #5B6270; text-align: center">벨을 누르면 도착 2분 전에 알려 드려요 (341번 켜짐)</p>
+  </main>
+
+  <nav aria-label="하단 메뉴" style="height: 64px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E3E7ED; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">홈</a>
+    <a href="Subway.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">지하철</a>
+    <a href="Bus.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #15181E">버스</a>
+    <a href="Settings.dc.html" style="display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6270">설정</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
