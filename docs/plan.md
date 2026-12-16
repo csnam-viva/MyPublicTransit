@@ -112,7 +112,6 @@ Dec 16, 2026 · @csnam-nature
 | 도착 n분 전 알림 | 화면을 계속 보지 않아도 됨 | 도착 정보, 푸시 | 1차 |
 | 홈 화면 위젯 | 앱을 열지 않고 다음 열차·버스 확인 | 중계 서버 응답 | 1차 |
 | 막차 알림 | 늦은 퇴근에 막차를 놓치지 않음 | 서울 버스 API의 막차 여부 항목, 지하철 시간표 | 2차 |
-| 빠른 하차 칸 안내 | 내릴 역 계단·엘리베이터에 가까운 칸 표시 | [서울교통공사\_빠른하차정보](https://www.data.go.kr/data/15143840/openapi.do) | 2차 |
 | 환승 맞춤 보기 | 내린 역에서 갈아탈 버스 도착을 함께 보여 줌 | 지하철 도착 + 버스 도착 | 2차 |
 | 지연·운행 중단 표시 | 사고·지연 때 다른 경로를 빨리 결정 | 출처 확인 필요 | 2차 |
 
@@ -165,6 +164,5 @@ Dec 16, 2026 · @csnam-nature
 - [서울특별시\_버스도착정보조회 서비스](https://www.data.go.kr/data/15000314/openapi.do)
 - [서울특별시\_정류소정보조회 서비스](https://www.data.go.kr/data/15000303/openapi.do)
 - [경기도\_버스도착정보 조회](https://www.data.go.kr/data/15080346/openapi.do)
-- [서울교통공사\_빠른하차정보](https://www.data.go.kr/data/15143840/openapi.do)
 - [지하철 도착 API 사용 예 (개인 블로그)](https://bsh-developer.tistory.com/798)
 - [Flutter vs React Native vs .NET MAUI (2026-05)](https://startdebugging.net/2026/05/flutter-vs-react-native-vs-maui-for-a-new-mobile-project-in-2026/)
