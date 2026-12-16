@@ -1,0 +1,106 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
+using MyPublicTransit.Relay;
+using MyPublicTransit.Relay.Services;
+using MyPublicTransit.Relay.Sources;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 인증키는 환경변수(Transit__SeoulSubwayKey, Transit__DataGoKrServiceKey)나 user-secrets로만 넣습니다.
+builder.Services.Configure<TransitOptions>(builder.Configuration.GetSection(TransitOptions.Section));
+var timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue($"{TransitOptions.Section}:TimeoutSeconds", 10));
+
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<LiveSubwaySource>(c =>
+{
+    c.BaseAddress = new Uri(LiveSubwaySource.BaseAddress);
+    c.Timeout = timeout;
+});
+builder.Services.AddHttpClient(nameof(LiveBusSource), c => c.Timeout = timeout);
+builder.Services.AddTransient<LiveBusSource>();
+builder.Services.AddSingleton<MockSubwaySource>();
+builder.Services.AddSingleton<MockBusSource>();
+builder.Services.AddScoped(sp => new TransitService(
+    sp.GetRequiredService<IMemoryCache>(),
+    sp.GetRequiredService<IOptions<TransitOptions>>(),
+    liveSubway: sp.GetRequiredService<LiveSubwaySource>(),
+    mockSubway: sp.GetRequiredService<MockSubwaySource>(),
+    liveBus: sp.GetRequiredService<LiveBusSource>(),
+    mockBus: sp.GetRequiredService<MockBusSource>(),
+    sp.GetRequiredService<TimeProvider>()));
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+// 한글을 \uXXXX로 바꾸지 않고 그대로 내보내 브라우저에서 읽기 쉽게 합니다.
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All));
+
+var app = builder.Build();
+app.UseExceptionHandler();
+
+app.MapGet("/health", (TransitService svc) => Results.Ok(new
+{
+    status = "ok",
+    subway = svc.SubwayMode,
+    bus = svc.BusMode,
+}));
+
+var api = app.MapGroup("/api");
+
+// 역별 도착 예정 열차. 예: /api/subway/강남
+api.MapGet("/subway/{station}", async (string station, TransitService svc, CancellationToken ct) =>
+{
+    station = station.Trim();
+    if (station.Length is 0 or > 30) return Results.BadRequest("역 이름을 확인하세요.");
+    return Results.Ok(await svc.GetSubwayArrivalsAsync(station, ct));
+});
+
+// 노선 위 열차 위치. 예: /api/subway/lines/2호선/positions
+api.MapGet("/subway/lines/{line}/positions", async (string line, TransitService svc, CancellationToken ct) =>
+{
+    line = line.Trim();
+    if (line.Length is 0 or > 20) return Results.BadRequest("노선 이름을 확인하세요.");
+    return Results.Ok(await svc.GetTrainPositionsAsync(line, ct));
+});
+
+// 정류장 버스 도착. 예: /api/bus/22009?routes=146,341  /api/bus/200000150?region=gyeonggi
+api.MapGet("/bus/{stationId}", async (string stationId, string? region, string? routes, TransitService svc, CancellationToken ct) =>
+{
+    if (stationId.Length is 0 or > 15 || !stationId.All(char.IsAsciiDigit))
+        return Results.BadRequest("정류소 번호는 숫자만 넣습니다. 서울은 정류소 고유번호(예: 22009), 경기는 정류소 ID입니다.");
+    var routeList = (routes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    return Results.Ok(await svc.GetBusArrivalsAsync((region ?? "seoul").ToLowerInvariant(), stationId, routeList, ct));
+});
+
+app.Run();
+
+/// <summary>공공 API 오류는 502, 잘못된 요청은 400으로 돌려줍니다.</summary>
+internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger<ApiExceptionHandler> log) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception ex, CancellationToken ct)
+    {
+        (int status, string title, string? detail) = ex switch
+        {
+            UpstreamException u => (StatusCodes.Status502BadGateway, $"공공 API 오류 ({u.Api})", u.Message),
+            ArgumentException a => (StatusCodes.Status400BadRequest, "잘못된 요청", a.Message),
+            TaskCanceledException or TimeoutException => (StatusCodes.Status504GatewayTimeout, "공공 API 응답 지연", null),
+            HttpRequestException => (StatusCodes.Status502BadGateway, "공공 API 연결 실패", null),
+            _ => (StatusCodes.Status500InternalServerError, "서버 오류", null),
+        };
+        // 호출 주소에 인증키가 있으므로 예외 종류와 메시지만 남깁니다.
+        log.LogWarning("{Title}: {Type} {Message}", title, ex.GetType().Name, ex is UpstreamException ? ex.Message : "");
+        ctx.Response.StatusCode = status;
+        return await problems.TryWriteAsync(new()
+        {
+            HttpContext = ctx,
+            ProblemDetails = { Status = status, Title = title, Detail = detail },
+        });
+    }
+}
+
+public partial class Program;

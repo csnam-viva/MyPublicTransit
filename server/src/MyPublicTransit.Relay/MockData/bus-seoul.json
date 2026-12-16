@@ -1,0 +1,12 @@
+{
+  "comMsgHeader": { "errMsg": null, "responseTime": null, "requestMsgID": null, "responseMsgID": null, "successYN": null, "returnCode": null },
+  "msgHeader": { "headerMsg": "정상적으로 처리되었습니다. (예시 응답)", "headerCd": "0", "itemCount": 0 },
+  "msgBody": {
+    "itemList": [
+      { "stNm": "강남역.신분당선", "arsId": "{{STATION_ID}}", "rtNm": "146", "busRouteId": "100100025", "adirection": "상계주공7단지", "arrmsg1": "2분10초후[1번째 전]", "arrmsg2": "9분32초후[5번째 전]", "busType1": "1", "busType2": "0", "congestion1": "4", "congestion2": "3", "isLast1": "0", "isLast2": "0", "plainNo1": "서울00가0001", "plainNo2": "서울00가0002" },
+      { "stNm": "강남역.신분당선", "arsId": "{{STATION_ID}}", "rtNm": "341", "busRouteId": "100100063", "adirection": "하남공영차고지", "arrmsg1": "곧 도착", "arrmsg2": "12분5초후[7번째 전]", "busType1": "0", "busType2": "1", "congestion1": "5", "congestion2": "4", "isLast1": "0", "isLast2": "0", "plainNo1": "서울00가0003", "plainNo2": "서울00가0004" },
+      { "stNm": "강남역.신분당선", "arsId": "{{STATION_ID}}", "rtNm": "M4403", "busRouteId": "234001243", "adirection": "고색동", "arrmsg1": "6분후[3번째 전]", "arrmsg2": "출발대기", "busType1": "0", "busType2": "0", "congestion1": "3", "congestion2": "0", "isLast1": "0", "isLast2": "0", "plainNo1": "경기00바0005", "plainNo2": "" },
+      { "stNm": "강남역.신분당선", "arsId": "{{STATION_ID}}", "rtNm": "740", "busRouteId": "100100112", "adirection": "덕은동", "arrmsg1": "운행종료", "arrmsg2": "운행종료", "busType1": "0", "busType2": "0", "congestion1": "0", "congestion2": "0", "isLast1": "0", "isLast2": "0", "plainNo1": "", "plainNo2": "" }
+    ]
+  }
+}

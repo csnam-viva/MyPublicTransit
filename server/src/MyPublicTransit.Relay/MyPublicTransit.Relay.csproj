@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 개발 PC에서 'dotnet user-secrets'로 인증키를 넣을 때 쓰는 ID. 키 자체는 저장소에 들어가지 않습니다. -->
+    <UserSecretsId>mypublictransit-relay</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 인증키 없이 실행할 때 쓰는 예시 응답 -->
+    <None Update="MockData\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

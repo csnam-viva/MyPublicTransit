@@ -1,0 +1,12 @@
+{
+  "response": {
+    "comMsgHeader": "",
+    "msgHeader": { "queryTime": "{{NOW}}", "resultCode": 0, "resultMessage": "정상적으로 처리되었습니다. (예시 응답)" },
+    "msgBody": {
+      "busArrivalList": [
+        { "stationId": {{STATION_ID}}, "routeId": 234000026, "routeName": "3100", "routeDestName": "안산", "predictTime1": 4, "predictTime2": 18, "locationNo1": 2, "locationNo2": 9, "plateNo1": "경기00바0006", "plateNo2": "경기00바0007", "lowPlate1": 0, "lowPlate2": 1, "remainSeatCnt1": 12, "remainSeatCnt2": 30, "crowded1": 1, "crowded2": 1 },
+        { "stationId": {{STATION_ID}}, "routeId": 234000884, "routeName": 1550, "routeDestName": "삼성역", "predictTime1": 9, "predictTime2": "", "locationNo1": 5, "locationNo2": "", "plateNo1": "경기00바0008", "plateNo2": "", "lowPlate1": 1, "lowPlate2": "", "remainSeatCnt1": 3, "remainSeatCnt2": -1, "crowded1": 2, "crowded2": "" }
+      ]
+    }
+  }
+}

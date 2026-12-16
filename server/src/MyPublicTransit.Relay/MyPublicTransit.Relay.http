@@ -1,0 +1,16 @@
+# Visual Studio / VS Code(REST Client)에서 바로 보내 볼 수 있는 요청 모음
+@host = http://localhost:5080
+
+GET {{host}}/health
+
+###
+GET {{host}}/api/subway/강남
+
+###
+GET {{host}}/api/subway/lines/2호선/positions
+
+###
+GET {{host}}/api/bus/22009?routes=146,341
+
+###
+GET {{host}}/api/bus/200000150?region=gyeonggi

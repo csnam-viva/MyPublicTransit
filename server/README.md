@@ -1,0 +1,124 @@
+# 중계 서버 (1단계)
+
+앱이 공공 API를 직접 부르지 않도록 사이에 두는 ASP.NET Core Minimal API 서버입니다.
+인증키를 서버에만 두고, 같은 요청은 30초 동안 캐시해서 하루 호출 한도를 아끼고,
+지하철·서울 버스·경기 버스의 서로 다른 응답을 한 가지 모양으로 맞춰 앱에 돌려줍니다.
+
+인증키가 없으면 `MockData` 폴더의 예시 응답으로 동작하므로, 키를 받기 전에도 바로 실행해 볼 수 있습니다.
+
+## 폴더
+
+```
+server/
+├─ MyPublicTransit.Relay.sln
+├─ src/MyPublicTransit.Relay/       서버
+│  ├─ Program.cs                    엔드포인트, 설정
+│  ├─ Services/TransitService.cs    캐시, 실제/예시 응답 선택
+│  ├─ Sources/                      공공 API 호출(Live)과 예시 응답(Mock)
+│  ├─ Parsing/                      공공 API 응답 → 앱용 모양으로 정리
+│  ├─ Models/Responses.cs           앱이 받는 JSON 모양
+│  ├─ MockData/                     예시 응답 (강남역 2호선, 강남역.신분당선 정류장 등)
+│  └─ MyPublicTransit.Relay.http    바로 보내 볼 수 있는 요청 모음
+├─ tests/MyPublicTransit.Relay.Tests  xUnit 테스트
+├─ Dockerfile, docker-compose.yml, .env.example
+```
+
+## 실행
+
+필요한 것: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Visual Studio 2026에서 `MyPublicTransit.Relay.sln`을 열고 F5, 또는 명령창에서:
+
+```
+cd server
+dotnet run --project src/MyPublicTransit.Relay --launch-profile http
+```
+
+브라우저에서 열어 보면 됩니다.
+
+- http://localhost:5080/health → `{"status":"ok","subway":"mock","bus":"mock"}` (키가 없으면 mock)
+- http://localhost:5080/api/subway/강남
+- http://localhost:5080/api/subway/lines/2호선/positions
+- http://localhost:5080/api/bus/22009?routes=146,341
+- http://localhost:5080/api/bus/200000150?region=gyeonggi
+
+테스트: `dotnet test` (인증키 없이 예시 응답으로 전부 돕니다)
+
+## 엔드포인트
+
+| 주소 | 내용 | 공공 API |
+| --- | --- | --- |
+| `GET /api/subway/{역이름}` | 역에 들어오는 열차 목록. 방향(상행·하행, 2호선은 내선·외선), 종착역, 도착 메시지, 남은 초 | 실시간 도착정보 realtimeStationArrival |
+| `GET /api/subway/lines/{노선}/positions` | 노선 위 모든 열차의 현재 역과 상태(진입·도착·출발) | 실시간 열차 위치정보 realtimePosition |
+| `GET /api/bus/{정류소번호}?routes=146,341` | 서울 정류장 버스 도착. `routes`로 내 버스만 | 서울 정류소정보조회 getStationByUid (정류소 고유번호, 예: 22009) |
+| `GET /api/bus/{정류소ID}?region=gyeonggi` | 경기 정류장 버스 도착, 남은 좌석·혼잡도 | 경기도 버스도착정보 v2 getBusArrivalListv2 |
+| `GET /health` | 서버 상태와 실제(live)/예시(mock) 여부 | 없음 |
+
+- 응답의 `source`가 `mock`이면 예시 응답입니다.
+- `fetchedAt`은 공공 API에서 받아온 시각입니다. 캐시된 응답이면 그 시각이 그대로 옵니다.
+- `secondsToArrival`은 데이터 생성 시각(`recptnDt`) 이후 지난 시간을 요청 때마다 다시 빼서 줍니다. 캐시된 응답이어도 시간이 맞게 줄어듭니다.
+- 공공 API 오류는 502, 응답 지연은 504, 잘못된 요청은 400으로 돌려줍니다.
+
+## 인증키 받기
+
+키는 소스에 넣지 않습니다. 아래 순서로 받고, 다음 절의 방법으로 넣어 주세요.
+
+1. **실시간 지하철 인증키** (서울 열린데이터광장, [이용 안내](https://data.seoul.go.kr/together/guide/useGuide.do))
+   로그인 → 인증키 신청에서 **실시간 지하철** 인증키를 신청합니다. 일반 인증키와 따로 발급되며 하루 1,000건 제한이 있습니다.
+2. **공공데이터포털 인증키** (data.go.kr)
+   로그인 후 아래 두 API 페이지에서 각각 **활용신청**을 합니다. 키는 하나이고, 마이페이지의 **일반 인증키(Decoding)** 값을 씁니다.
+   - [서울특별시_정류소정보조회 서비스](https://www.data.go.kr/data/15000303/openapi.do) (서울 버스 도착, 주변 정류장 찾기)
+   - [경기도_버스도착정보 조회](https://www.data.go.kr/data/15080346/openapi.do)
+   - 다음 단계에 쓸 [서울특별시_버스도착정보조회 서비스](https://www.data.go.kr/data/15000314/openapi.do)도 함께 신청해 두면 좋습니다.
+
+## 인증키 넣기
+
+설정 이름은 `Transit:SeoulSubwayKey`, `Transit:DataGoKrServiceKey`입니다. 셋 중 편한 방법을 쓰세요.
+
+**개발 PC (user-secrets, 저장소 밖에 저장됨)**
+
+```
+cd server/src/MyPublicTransit.Relay
+dotnet user-secrets set "Transit:SeoulSubwayKey" "발급받은키"
+dotnet user-secrets set "Transit:DataGoKrServiceKey" "Decoding키"
+```
+
+**환경변수** (Windows PowerShell 예)
+
+```
+$env:Transit__SeoulSubwayKey = "발급받은키"
+$env:Transit__DataGoKrServiceKey = "Decoding키"
+```
+
+**Docker**: `.env.example`을 `.env`로 복사해 키를 채운 뒤
+
+```
+cd server
+docker compose up -d --build
+```
+
+http://서버주소:8080/health 에서 `live`로 바뀌었는지 확인합니다. `.env`는 `.gitignore`에 있어 올라가지 않습니다.
+
+그 밖의 설정 (`appsettings.json`의 `Transit`)
+
+| 항목 | 기본값 | 내용 |
+| --- | --- | --- |
+| `UseMock` | 비움 | `true`면 항상 예시 응답, `false`면 항상 실제 API, 비우면 키가 있을 때만 실제 API |
+| `CacheSeconds` | 30 | 같은 역·정류장을 다시 물어도 공공 API를 부르지 않는 시간 |
+| `TimeoutSeconds` | 10 | 공공 API 응답을 기다리는 시간 |
+
+인증키가 주소에 들어가는 API가 있어서, `System.Net.Http.HttpClient` 로그는 Warning 이상만 남기고 오류 메시지에도 주소를 넣지 않습니다.
+
+## 키를 받은 뒤 확인할 점
+
+예시 응답과 정리 코드는 공개 명세와 사용 예를 기준으로 만들었고, 실제 응답으로는 아직 확인하지 못했습니다.
+키를 받으면 내 역·정류장으로 한 번 불러서 아래 항목을 확인하고 필요하면 `Parsing/` 코드를 고칩니다.
+
+- 지하철 `arvlCd`(0 진입, 1 도착, 2 출발, 3 전역출발, 4 전역진입, 5 전역도착, 99 운행중)와 열차 위치 `trainSttus` 코드 의미
+- 서울 버스 혼잡도 항목 이름(`congestion1` 또는 `rerdie_Div1`/`reride_Num1`)과 값(3 여유 ~ 6 매우혼잡)
+- 경기 버스 v2의 `predictTimeSec1`, `crowded1`, `routeDestName` 항목이 실제로 오는지
+- 2호선 내선·외선이 실제로 어느 방면인지 (예시 응답은 내선=교대 방면으로 넣었습니다)
+
+## 이번 단계에서 하지 않은 것
+
+- 지정 역 전후 3~4역만 골라 주는 기능(`?range=3`): 노선별 역 순서표가 필요해서, 계획서 0단계의 역 순서표를 정한 뒤 붙입니다. 지금은 노선 전체 열차 위치를 돌려줍니다.
+- 실제 서버(NAS·클라우드)에 올리는 일: Docker 이미지까지만 만들었습니다.
