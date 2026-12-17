@@ -93,6 +93,27 @@ api.MapGet("/bus/{stationId}", async (string stationId, string? region, string? 
     return Results.Ok(await svc.GetBusArrivalsAsync((region ?? "seoul").ToLowerInvariant(), stationId, routeList, ct));
 });
 
+// 개발 PC(Development)에서만: 공공 API 원본 응답을 그대로 보여 줍니다. 항목 이름과 코드값을 확인할 때 씁니다.
+// 캐시를 거치지 않으므로 부를 때마다 하루 호출 한도에서 1건씩 빠집니다. 응답에 인증키는 들어 있지 않습니다.
+if (app.Environment.IsDevelopment())
+{
+    var raw = app.MapGroup("/debug/raw");
+    raw.MapGet("/subway/{station}", async (string station, LiveSubwaySource src, CancellationToken ct) =>
+        Results.Text(await src.GetArrivalsJsonAsync(station.Trim(), ct), "application/json; charset=utf-8"));
+    raw.MapGet("/subway/lines/{line}/positions", async (string line, LiveSubwaySource src, CancellationToken ct) =>
+        Results.Text(await src.GetPositionsJsonAsync(line.Trim(), ct), "application/json; charset=utf-8"));
+    raw.MapGet("/bus/{stationId}", async (string stationId, string? region, LiveBusSource src, CancellationToken ct) =>
+    {
+        if (!stationId.All(char.IsAsciiDigit)) return Results.BadRequest("정류소 번호는 숫자만 넣습니다.");
+        var body = (region ?? "seoul").Equals("gyeonggi", StringComparison.OrdinalIgnoreCase)
+            ? await src.GetGyeonggiStationRawAsync(stationId, rejectXml: false, ct)
+            : await src.GetSeoulStationRawAsync(stationId, rejectXml: false, ct);
+        // data.go.kr은 키 오류를 XML로 주므로 그대로 보여 줍니다.
+        var type = body.TrimStart().StartsWith('<') ? "application/xml; charset=utf-8" : "application/json; charset=utf-8";
+        return Results.Text(body, type);
+    });
+}
+
 app.Run();
 
 static string KeyState(string? key) => string.IsNullOrWhiteSpace(key) ? "없음" : "있음";

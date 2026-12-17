@@ -124,13 +124,73 @@ Docker로 띄우면 포트가 **8080**입니다(`docker-compose.yml`의 `8080:80
 
 ## 키를 받은 뒤 확인할 점
 
-예시 응답과 정리 코드는 공개 명세와 사용 예를 기준으로 만들었고, 실제 응답으로는 아직 확인하지 못했습니다.
-키를 받으면 내 역·정류장으로 한 번 불러서 아래 항목을 확인하고 필요하면 `Parsing/` 코드를 고칩니다.
+키 값은 채팅이나 이슈, 커밋에 붙여 넣지 마세요. 확인은 아래 순서로 합니다.
 
-- 지하철 `arvlCd`(0 진입, 1 도착, 2 출발, 3 전역출발, 4 전역진입, 5 전역도착, 99 운행중)와 열차 위치 `trainSttus` 코드 의미
-- 서울 버스 혼잡도 항목 이름(`congestion1` 또는 `rerdie_Div1`/`reride_Num1`)과 값(3 여유 ~ 6 매우혼잡)
-- 경기 버스 v2의 `predictTimeSec1`, `crowded1`, `routeDestName` 항목이 실제로 오는지
-- 2호선 내선·외선이 실제로 어느 방면인지 (예시 응답은 내선=교대 방면으로 넣었습니다)
+### 1. 키 받기와 활성화
+
+| 키 | 신청할 곳 | 쓰는 기능 | 주의 |
+| --- | --- | --- | --- |
+| 실시간 지하철 인증키 | 서울 열린데이터광장 → 인증키 신청 → 실시간 지하철 | 지하철 도착, 열차 위치 | 일반 인증키와 따로 발급. 하루 1,000건 |
+| 공공데이터포털 일반 인증키 | data.go.kr에서 API마다 활용신청 (15000303, 15080346, 다음 단계용 15000314) | 서울·경기 버스 | 키는 하나지만 API마다 활용신청이 따로 필요. **Decoding 키**를 넣음 |
+
+- 공공데이터포털은 승인 직후 바로 동작하지 않는 경우가 많습니다. 키 오류가 나면 1~2시간쯤 뒤에 다시 해 봅니다.
+- Encoding 키를 넣으면 서버가 한 번 더 인코딩해서 인증 오류가 납니다. 마이페이지에서 Decoding 키를 복사합니다.
+
+### 2. 키 넣고 다시 시작
+
+```
+cd server\src\MyPublicTransit.Relay
+dotnet user-secrets set "Transit:SeoulSubwayKey" "발급받은키"
+dotnet user-secrets set "Transit:DataGoKrServiceKey" "Decoding키"
+dotnet user-secrets list
+```
+
+서버를 다시 시작하고 http://localhost:5080/health 를 엽니다(Docker면 8080).
+정상이면 `environment`가 `Development`, `subwayKey`·`busKey`가 `있음`, `useMock`이 `null`, `subway`·`bus`가 `live`입니다.
+
+### 3. 실제 호출 시험
+
+정리된 응답(앱이 받을 모양):
+
+- http://localhost:5080/api/subway/강남
+- http://localhost:5080/api/subway/lines/2호선/positions
+- http://localhost:5080/api/bus/22009 (서울 정류소 고유번호 5자리, 정류장 표지판의 번호에서 `-`를 뺀 값)
+- http://localhost:5080/api/bus/200000150?region=gyeonggi (경기 정류소 ID 9자리)
+
+공공 API 원본 응답(Development에서만, 캐시 없이 매번 1건씩 호출됨):
+
+- http://localhost:5080/debug/raw/subway/강남
+- http://localhost:5080/debug/raw/subway/lines/2호선/positions
+- http://localhost:5080/debug/raw/bus/22009
+- http://localhost:5080/debug/raw/bus/200000150?region=gyeonggi
+
+### 4. 원본 응답에서 확인할 항목
+
+예시 응답과 정리 코드는 공개 명세와 사용 예를 기준으로 만들었고, 실제 응답으로는 아직 확인하지 못했습니다.
+아래가 다르면 `Parsing/` 코드와 `MockData/`를 고칩니다.
+
+| 확인할 것 | 원본에서 볼 곳 | 코드 위치 |
+| --- | --- | --- |
+| 도착 코드 의미 (0 진입, 1 도착, 2 출발, 3 전역출발, 4 전역진입, 5 전역도착, 99 운행중) | 지하철 원본의 `arvlCd`와 `arvlMsg2`를 같이 보고 맞는지 | `SeoulSubwayParser.ArrivalCodes` |
+| 남은 시간 | `barvlDt`가 0이 아닌 값으로 오는지, `recptnDt` 형식 | `ParseArrivals` |
+| 열차 상태 (0 진입, 1 도착, 2 출발, 3 전역출발) | 열차 위치 원본의 `trainSttus` | `SeoulSubwayParser.TrainStatus` |
+| 2호선 내선·외선 방향 | 강남역 원본에서 `updnLine`이 내선인 열차의 `trainLineNm`이 "교대방면"인지 "역삼방면"인지 | 예시 응답은 내선=교대방면 |
+| 서울 버스 항목 이름 | `arrmsg1`, `busType1`, `isLast1`, `plainNo1`이 있는지 | `BusParser.ParseSeoul` |
+| 서울 버스 혼잡도 | `congestion1`이 있는지, 없으면 `rerdie_Div1`/`reride_Num1`인지, 값 범위(3~6) | `BusParser.SeoulCongestion` |
+| 경기 버스 항목 이름 | `routeName`, `predictTime1`, `locationNo1`, `crowded1`, `remainSeatCnt1`, `predictTimeSec1`, `routeDestName`이 있는지 | `BusParser.ParseGyeonggi` |
+
+### 5. 자주 나는 오류
+
+| 보이는 것 | 뜻 | 할 일 |
+| --- | --- | --- |
+| `/health`가 `mock` | 키를 못 읽음 | 위 "키를 넣었는데 mock으로 나올 때" 참고 |
+| 502 `인증키가 설정되지 않았습니다` | `useMock`이 false인데 키가 비어 있음 | 키 넣기 |
+| 502, 지하철, `INFO-100` | 인증키 오류 | 실시간 지하철 키인지(일반 키 아님) 확인 |
+| 502, 지하철, `ERROR-337` | 하루 호출 한도 초과 | 다음 날까지 기다림. `/debug/raw`를 자주 부르지 않기 |
+| 지하철 결과가 빈 목록 | `INFO-200` 데이터 없음 | 역 이름 확인("강남역" 말고 "강남"), 서울 구간 밖 역인지, 운행 시간인지 |
+| 502 `JSON이 아닌 응답` (버스) | data.go.kr이 XML로 오류를 줌 (키 미등록, 활용신청 미승인, 한도 초과 등) | `/debug/raw/bus/...`로 원본의 `returnAuthMsg` 확인. Decoding 키인지, 승인 후 1~2시간 지났는지 |
+| 502 `HTTP 4xx/5xx` | 공공 API 서버 쪽 문제 | 잠시 뒤 다시. 계속되면 원본 주소와 활용신청 상태 확인 |
+| 504 | 공공 API 응답이 10초 넘게 없음 | 잠시 뒤 다시, 필요하면 `TimeoutSeconds` 늘리기 |
 
 ## 이번 단계에서 하지 않은 것
 
