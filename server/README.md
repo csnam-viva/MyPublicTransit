@@ -96,7 +96,9 @@ cd server
 docker compose up -d --build
 ```
 
-http://서버주소:8080/health 에서 `live`로 바뀌었는지 확인합니다. `.env`는 `.gitignore`에 있어 올라가지 않습니다.
+Docker로 띄우면 포트가 **8080**입니다(`docker-compose.yml`의 `8080:8080`). 같은 PC면 http://localhost:8080/health, NAS 등 다른 기기면 http://서버주소:8080/health 에서 `live`로 바뀌었는지 확인합니다. 8080을 이미 쓰고 있다면 compose의 앞쪽 숫자만 바꿉니다(예: `"18080:8080"` → http://localhost:18080). `.env`는 `.gitignore`에 있어 올라가지 않습니다.
+
+포트 정리: Visual Studio나 `dotnet run --launch-profile http`로 실행하면 **5080**(`launchSettings.json`), Docker로 실행하면 **8080**입니다.
 
 ### 키를 넣었는데 mock으로 나올 때
 
