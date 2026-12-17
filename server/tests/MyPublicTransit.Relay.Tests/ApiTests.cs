@@ -35,8 +35,8 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         var trains = json.GetProperty("trains");
         Assert.Equal(4, trains.GetArrayLength());
         // 예시 응답은 20초 전에 만든 것으로 되어 있어 90초가 약 70초로 줄어 있어야 합니다.
-        var first = trains[0].GetProperty("secondsToArrival").GetInt32();
-        Assert.InRange(first, 60, 70);
+        var t2214 = trains.EnumerateArray().Single(t => t.GetProperty("trainNo").GetString() == "2214");
+        Assert.InRange(t2214.GetProperty("secondsToArrival").GetInt32(), 60, 70);
     }
 
     [Fact]
@@ -107,5 +107,27 @@ public class CacheTests
         await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => svc.GetSubwayArrivalsAsync("캐시시험역", default)));
 
         Assert.Equal(1, counting.Calls);
+    }
+}
+
+public class NearbyTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+{
+    [Fact]
+    public async Task 가까운_정류장은_거리순()
+    {
+        var client = factory.WithWebHostBuilder(b => b.UseSetting("Transit:UseMock", "true")).CreateClient();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/bus/nearby?lat=37.4979&lng=127.0276");
+        var stops = json.GetProperty("stops");
+        Assert.Equal(3, stops.GetArrayLength());
+        Assert.Equal("22009", stops[0].GetProperty("arsId").GetString());
+        Assert.Equal(85, stops[0].GetProperty("distanceMeters").GetInt32());
+    }
+
+    [Fact]
+    public async Task 한국_밖_좌표는_400()
+    {
+        var client = factory.WithWebHostBuilder(b => b.UseSetting("Transit:UseMock", "true")).CreateClient();
+        var res = await client.GetAsync("/api/bus/nearby?lat=0&lng=0");
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
 }

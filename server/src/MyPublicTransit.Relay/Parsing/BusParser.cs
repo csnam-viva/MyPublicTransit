@@ -91,6 +91,32 @@ public static partial class BusParser
         return routes;
     }
 
+    /// <summary>서울 getStationByPos 응답 → 가까운 정류장 목록 (가까운 순)</summary>
+    public static IReadOnlyList<NearbyStop> ParseSeoulNearby(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var header = root.Obj("msgHeader");
+        var code = header?.Str("headerCd");
+        if (code is "4") return [];
+        if (code is not null and not "0")
+            throw new UpstreamException("seoul-bus", $"{code} {header?.Str("headerMsg")}".Trim());
+
+        var list = new List<NearbyStop>();
+        foreach (var r in root.Obj("msgBody")?.Obj("itemList").Items() ?? [])
+        {
+            var ars = r.Str("arsId");
+            if (string.IsNullOrWhiteSpace(ars) || ars == "0") continue;   // 고유번호 없는 정류장(가상 정류장 등)은 뺍니다
+            list.Add(new NearbyStop(
+                ars,
+                r.Str("stationNm") ?? "",
+                int.TryParse(r.Str("dist"), out var d) ? d : null,
+                double.TryParse(r.Str("gpsY"), System.Globalization.CultureInfo.InvariantCulture, out var lat) ? lat : null,
+                double.TryParse(r.Str("gpsX"), System.Globalization.CultureInfo.InvariantCulture, out var lng) ? lng : null));
+        }
+        return list.OrderBy(x => x.DistanceMeters ?? int.MaxValue).ToList();
+    }
+
     public static (int? Seconds, int? Stops) ParseSeoulMessage(string msg)
     {
         if (msg.Contains("곧 도착")) return (0, 0);

@@ -65,3 +65,15 @@ public sealed record BusArrivalItem(
     string Congestion,          // 여유·보통·혼잡·매우혼잡·정보없음
     int? RemainingSeats,
     bool IsLastBus);
+
+/// <summary>GET /api/bus/nearby</summary>
+public sealed record NearbyStopsResponse(
+    string Source,
+    IReadOnlyList<NearbyStop> Stops);
+
+public sealed record NearbyStop(
+    string ArsId,               // 정류소 고유번호 (버스 도착 조회에 씀)
+    string Name,
+    int? DistanceMeters,
+    double? Latitude,
+    double? Longitude);

@@ -11,4 +11,5 @@ public interface IBusSource
 {
     Task<string> GetSeoulStationJsonAsync(string arsId, CancellationToken ct);
     Task<string> GetGyeonggiStationJsonAsync(string stationId, CancellationToken ct);
+    Task<string> GetSeoulNearbyJsonAsync(double lat, double lng, int radius, CancellationToken ct);
 }

@@ -37,6 +37,7 @@ public sealed class LiveSubwaySource(HttpClient http, IOptions<TransitOptions> o
 public sealed class LiveBusSource(IHttpClientFactory factory, IOptions<TransitOptions> options) : IBusSource
 {
     public const string SeoulUrl = "http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid";
+    public const string SeoulNearbyUrl = "http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos";
     public const string GyeonggiUrl = "https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2";
 
     public Task<string> GetSeoulStationJsonAsync(string arsId, CancellationToken ct) =>
@@ -44,6 +45,14 @@ public sealed class LiveBusSource(IHttpClientFactory factory, IOptions<TransitOp
 
     public Task<string> GetGyeonggiStationJsonAsync(string stationId, CancellationToken ct) =>
         GetGyeonggiStationRawAsync(stationId, rejectXml: true, ct);
+
+    // 좌표 계(tmX=경도, tmY=위도, WGS84로 가정)는 키를 받은 뒤 실제 응답으로 확인해야 합니다.
+    public Task<string> GetSeoulNearbyJsonAsync(double lat, double lng, int radius, CancellationToken ct) =>
+        GetSeoulNearbyRawAsync(lat, lng, radius, rejectXml: true, ct);
+
+    public Task<string> GetSeoulNearbyRawAsync(double lat, double lng, int radius, bool rejectXml, CancellationToken ct) =>
+        GetAsync("seoul-bus", FormattableString.Invariant(
+            $"{SeoulNearbyUrl}?serviceKey={Key}&tmX={lng:0.000}&tmY={lat:0.000}&radius={radius}&resultType=json"), rejectXml, ct);
 
     /// <summary>rejectXml이 false면 XML 오류 응답도 그대로 돌려줍니다(/debug/raw용).</summary>
     public Task<string> GetSeoulStationRawAsync(string arsId, bool rejectXml, CancellationToken ct) =>

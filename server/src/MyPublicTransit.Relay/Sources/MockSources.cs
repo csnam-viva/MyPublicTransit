@@ -20,6 +20,9 @@ public sealed class MockBusSource : IBusSource
 
     public Task<string> GetGyeonggiStationJsonAsync(string stationId, CancellationToken ct) =>
         Task.FromResult(MockFiles.Read("bus-gyeonggi.json").Replace("{{STATION_ID}}", stationId));
+
+    public Task<string> GetSeoulNearbyJsonAsync(double lat, double lng, int radius, CancellationToken ct) =>
+        Task.FromResult(MockFiles.Read("bus-nearby.json"));
 }
 
 internal static class MockFiles

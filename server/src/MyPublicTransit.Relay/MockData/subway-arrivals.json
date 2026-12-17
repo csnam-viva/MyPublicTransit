@@ -1,9 +1,9 @@
 {
   "errorMessage": { "status": 200, "code": "INFO-000", "message": "정상 처리되었습니다. (예시 응답)", "link": "", "developerMessage": "", "total": 4 },
   "realtimeArrivalList": [
-    { "subwayId": "1002", "updnLine": "내선", "trainLineNm": "성수행 - 교대방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "90", "btrainNo": "2214", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "전역 도착", "arvlMsg3": "역삼", "arvlCd": "5", "lstcarAt": "0", "ordkey": "01000성수0" },
-    { "subwayId": "1002", "updnLine": "내선", "trainLineNm": "성수행 - 교대방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "240", "btrainNo": "2218", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "4분 후 (선릉)", "arvlMsg3": "선릉", "arvlCd": "99", "lstcarAt": "0", "ordkey": "02002성수0" },
-    { "subwayId": "1002", "updnLine": "외선", "trainLineNm": "성수행 - 역삼방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "30", "btrainNo": "2131", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "{{STATION}} 진입", "arvlMsg3": "{{STATION}}", "arvlCd": "0", "lstcarAt": "0", "ordkey": "11000성수0" },
-    { "subwayId": "1002", "updnLine": "외선", "trainLineNm": "성수행 - 역삼방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "360", "btrainNo": "2135", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "[3]번째 전역 (방배)", "arvlMsg3": "방배", "arvlCd": "99", "lstcarAt": "0", "ordkey": "12003성수0" }
+    { "subwayId": "1002", "updnLine": "외선", "trainLineNm": "성수행 - 교대방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "90", "btrainNo": "2214", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "전역 도착", "arvlMsg3": "역삼", "arvlCd": "5", "lstcarAt": "0", "ordkey": "11000성수0" },
+    { "subwayId": "1002", "updnLine": "외선", "trainLineNm": "성수행 - 교대방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "240", "btrainNo": "2218", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "4분 후 (선릉)", "arvlMsg3": "선릉", "arvlCd": "99", "lstcarAt": "0", "ordkey": "12002성수0" },
+    { "subwayId": "1002", "updnLine": "내선", "trainLineNm": "성수행 - 역삼방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "30", "btrainNo": "2131", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "{{STATION}} 진입", "arvlMsg3": "{{STATION}}", "arvlCd": "0", "lstcarAt": "0", "ordkey": "01000성수0" },
+    { "subwayId": "1002", "updnLine": "내선", "trainLineNm": "성수행 - 역삼방면", "statnNm": "{{STATION}}", "btrainSttus": "일반", "barvlDt": "360", "btrainNo": "2135", "bstatnNm": "성수", "recptnDt": "{{NOW-20}}", "arvlMsg2": "[3]번째 전역 (방배)", "arvlMsg3": "방배", "arvlCd": "99", "lstcarAt": "0", "ordkey": "02003성수0" }
   ]
 }

@@ -1,0 +1,147 @@
+// 즐겨찾기와 설정. 휴대폰 안(SharedPreferences)에 JSON으로 저장합니다.
+
+enum DirectionFilter { both, first, second }
+
+/// 즐겨찾기 한 줄: 지하철역 또는 버스 정류장
+sealed class FavoriteItem {
+  const FavoriteItem();
+  Map<String, dynamic> toJson();
+
+  static FavoriteItem? fromJson(Map<String, dynamic> j) => switch (j['type']) {
+        'subway' => SubwayFavorite.fromJson(j),
+        'bus' => BusFavorite.fromJson(j),
+        _ => null,
+      };
+}
+
+class SubwayFavorite extends FavoriteItem {
+  const SubwayFavorite({required this.station, required this.line, this.directions = DirectionFilter.both});
+
+  /// API에 넣는 역 이름 ("강남역"이 아니라 "강남")
+  final String station;
+
+  /// "2호선" 같은 노선 이름
+  final String line;
+
+  /// both: 양방향, first: 상행·내선만, second: 하행·외선만
+  final DirectionFilter directions;
+
+  @override
+  Map<String, dynamic> toJson() => {'type': 'subway', 'station': station, 'line': line, 'directions': directions.name};
+
+  factory SubwayFavorite.fromJson(Map<String, dynamic> j) => SubwayFavorite(
+        station: j['station'] as String? ?? '',
+        line: j['line'] as String? ?? '',
+        directions: DirectionFilter.values.asNameMap()[j['directions']] ?? DirectionFilter.both,
+      );
+
+  /// 사용자가 "강남역"이라고 적어도 API 이름 "강남"으로 바꿉니다.
+  static String normalizeStation(String input) {
+    final s = input.trim();
+    return s.length > 2 && s.endsWith('역') ? s.substring(0, s.length - 1) : s;
+  }
+}
+
+class BusFavorite extends FavoriteItem {
+  const BusFavorite({required this.region, required this.stationId, required this.name, this.routes = const []});
+
+  /// "seoul" 또는 "gyeonggi"
+  final String region;
+
+  /// 서울: 정류소 고유번호 5자리(22009), 경기: 정류소 ID
+  final String stationId;
+  final String name;
+
+  /// 내 버스. 비어 있으면 전체
+  final List<String> routes;
+
+  @override
+  Map<String, dynamic> toJson() =>
+      {'type': 'bus', 'region': region, 'stationId': stationId, 'name': name, 'routes': routes};
+
+  factory BusFavorite.fromJson(Map<String, dynamic> j) => BusFavorite(
+        region: j['region'] as String? ?? 'seoul',
+        stationId: j['stationId'] as String? ?? '',
+        name: j['name'] as String? ?? '',
+        routes: (j['routes'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      );
+
+  /// 표지판 번호 "22-009"를 "22009"로
+  static String normalizeId(String input) => input.replaceAll(RegExp(r'[^0-9]'), '');
+}
+
+class FavoriteGroup {
+  const FavoriteGroup({required this.id, required this.name, required this.items});
+  final String id; // "commute" 또는 "return"
+  final String name;
+  final List<FavoriteItem> items;
+
+  FavoriteGroup copyWith({List<FavoriteItem>? items}) => FavoriteGroup(id: id, name: name, items: items ?? this.items);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'items': items.map((e) => e.toJson()).toList()};
+
+  factory FavoriteGroup.fromJson(Map<String, dynamic> j) => FavoriteGroup(
+        id: j['id'] as String? ?? '',
+        name: j['name'] as String? ?? '',
+        items: (j['items'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(FavoriteItem.fromJson)
+            .whereType<FavoriteItem>()
+            .toList(),
+      );
+
+  /// 처음 설치했을 때 보이는 예시 (설정에서 바꿀 수 있음)
+  static List<FavoriteGroup> defaults() => const [
+        FavoriteGroup(id: 'commute', name: '출근', items: [
+          SubwayFavorite(station: '강남', line: '2호선'),
+          BusFavorite(region: 'seoul', stationId: '22009', name: '강남역.신분당선', routes: ['146', '341', 'M4403']),
+        ]),
+        FavoriteGroup(id: 'return', name: '퇴근', items: [
+          SubwayFavorite(station: '역삼', line: '2호선'),
+        ]),
+      ];
+}
+
+class AppSettings {
+  const AppSettings({
+    this.serverUrl = defaultServerUrl,
+    this.range = 3,
+    this.refreshSeconds = 30,
+    this.walkMinutes = 5,
+    this.returnFromHour = 14,
+  });
+
+  /// 안드로이드 에뮬레이터에서 PC의 localhost는 10.0.2.2입니다.
+  static const defaultServerUrl = 'http://10.0.2.2:5080';
+
+  final String serverUrl;
+  final int range; // 노선 그래프 전후 역 수 (3 또는 4)
+  final int refreshSeconds; // 15, 30, 60
+  final int walkMinutes; // 역·정류장까지 걷는 시간
+  final int returnFromHour; // 이 시각부터 퇴근 그룹을 먼저 보여 줌
+
+  AppSettings copyWith({String? serverUrl, int? range, int? refreshSeconds, int? walkMinutes, int? returnFromHour}) =>
+      AppSettings(
+        serverUrl: serverUrl ?? this.serverUrl,
+        range: range ?? this.range,
+        refreshSeconds: refreshSeconds ?? this.refreshSeconds,
+        walkMinutes: walkMinutes ?? this.walkMinutes,
+        returnFromHour: returnFromHour ?? this.returnFromHour,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'serverUrl': serverUrl,
+        'range': range,
+        'refreshSeconds': refreshSeconds,
+        'walkMinutes': walkMinutes,
+        'returnFromHour': returnFromHour,
+      };
+
+  factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
+        serverUrl: j['serverUrl'] as String? ?? defaultServerUrl,
+        range: j['range'] as int? ?? 3,
+        refreshSeconds: j['refreshSeconds'] as int? ?? 30,
+        walkMinutes: j['walkMinutes'] as int? ?? 5,
+        returnFromHour: j['returnFromHour'] as int? ?? 14,
+      );
+}

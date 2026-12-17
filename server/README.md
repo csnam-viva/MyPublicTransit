@@ -1,4 +1,4 @@
-# 중계 서버 (1단계)
+# 중계 서버 (1단계, 2단계에서 가까운 정류장 추가)
 
 앱이 공공 API를 직접 부르지 않도록 사이에 두는 ASP.NET Core Minimal API 서버입니다.
 인증키를 서버에만 두고, 같은 요청은 30초 동안 캐시해서 하루 호출 한도를 아끼고,
@@ -40,6 +40,15 @@ dotnet run --project src/MyPublicTransit.Relay --launch-profile http
 - http://localhost:5080/api/subway/lines/2호선/positions
 - http://localhost:5080/api/bus/22009?routes=146,341
 - http://localhost:5080/api/bus/200000150?region=gyeonggi
+- http://localhost:5080/api/bus/nearby?lat=37.498&lng=127.028
+
+휴대폰(실기기)에서 PC 서버에 붙을 때는 `http-lan` 프로필로 실행합니다. 같은 와이파이의 다른 기기에서 접속할 수 있게 모든 네트워크 주소(0.0.0.0)에서 받습니다.
+
+```
+dotnet run --project src/MyPublicTransit.Relay --launch-profile http-lan
+```
+
+Windows 방화벽이 물으면 "개인 네트워크"만 허용하세요. 앱 설정의 서버 주소에는 PC의 내부 IP(예: `http://192.168.0.10:5080`, 명령창 `ipconfig`의 IPv4 주소)를 넣습니다.
 
 테스트: `dotnet test` (인증키 없이 예시 응답으로 전부 돕니다)
 
@@ -51,6 +60,7 @@ dotnet run --project src/MyPublicTransit.Relay --launch-profile http
 | `GET /api/subway/lines/{노선}/positions` | 노선 위 모든 열차의 현재 역과 상태(진입·도착·출발) | 실시간 열차 위치정보 realtimePosition |
 | `GET /api/bus/{정류소번호}?routes=146,341` | 서울 정류장 버스 도착. `routes`로 내 버스만 | 서울 정류소정보조회 getStationByUid (정류소 고유번호, 예: 22009) |
 | `GET /api/bus/{정류소ID}?region=gyeonggi` | 경기 정류장 버스 도착, 남은 좌석·혼잡도 | 경기도 버스도착정보 v2 getBusArrivalListv2 |
+| `GET /api/bus/nearby?lat=&lng=&radius=300` | 가까운 서울 버스 정류장(거리순). 위치는 서버에서 소수점 셋째 자리(약 100m)로 줄여 캐시 키로 씁니다. 반경 100~1000m | 서울 정류소정보조회 getStationByPos |
 | `GET /health` | 서버 상태와 실제(live)/예시(mock) 여부 | 없음 |
 
 - 응답의 `source`가 `mock`이면 예시 응답입니다.
@@ -163,6 +173,7 @@ dotnet user-secrets list
 - http://localhost:5080/debug/raw/subway/lines/2호선/positions
 - http://localhost:5080/debug/raw/bus/22009
 - http://localhost:5080/debug/raw/bus/200000150?region=gyeonggi
+- http://localhost:5080/debug/raw/bus/nearby?lat=37.498&lng=127.028
 
 ### 4. 원본 응답에서 확인할 항목
 
@@ -174,9 +185,10 @@ dotnet user-secrets list
 | 도착 코드 의미 (0 진입, 1 도착, 2 출발, 3 전역출발, 4 전역진입, 5 전역도착, 99 운행중) | 지하철 원본의 `arvlCd`와 `arvlMsg2`를 같이 보고 맞는지 | `SeoulSubwayParser.ArrivalCodes` |
 | 남은 시간 | `barvlDt`가 0이 아닌 값으로 오는지, `recptnDt` 형식 | `ParseArrivals` |
 | 열차 상태 (0 진입, 1 도착, 2 출발, 3 전역출발) | 열차 위치 원본의 `trainSttus` | `SeoulSubwayParser.TrainStatus` |
-| 2호선 내선·외선 방향 | 강남역 원본에서 `updnLine`이 내선인 열차의 `trainLineNm`이 "교대방면"인지 "역삼방면"인지 | 예시 응답은 내선=교대방면 |
+| 2호선 내선·외선 방향 | 강남역 원본에서 `updnLine`이 내선인 열차의 `trainLineNm`이 "교대방면"인지 "역삼방면"인지 | 예시 응답은 실제 운행 방향대로 외선=교대방면(역 번호가 커지는 쪽), 내선=역삼방면으로 넣었습니다 |
 | 서울 버스 항목 이름 | `arrmsg1`, `busType1`, `isLast1`, `plainNo1`이 있는지 | `BusParser.ParseSeoul` |
 | 서울 버스 혼잡도 | `congestion1`이 있는지, 없으면 `rerdie_Div1`/`reride_Num1`인지, 값 범위(3~6) | `BusParser.SeoulCongestion` |
+| 가까운 정류장 좌표 | `/debug/raw/bus/nearby` 원본에 강남역 근처 정류장이 나오는지. 안 나오면 `tmX`·`tmY`가 위경도(WGS84)가 아닌 것 | `LiveBusSource.GetSeoulNearbyRawAsync`, `BusParser.ParseSeoulNearby` |
 | 경기 버스 항목 이름 | `routeName`, `predictTime1`, `locationNo1`, `crowded1`, `remainSeatCnt1`, `predictTimeSec1`, `routeDestName`이 있는지 | `BusParser.ParseGyeonggi` |
 
 ### 5. 자주 나는 오류

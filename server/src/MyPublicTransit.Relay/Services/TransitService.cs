@@ -71,6 +71,19 @@ public sealed class TransitService(
         return new(region, stationId, stationName, BusMode, fetchedAt, list);
     }
 
+    /// <summary>
+    /// 서울 정류장 주변 검색. 개인정보를 줄이려고 좌표를 소수점 셋째 자리(약 100m)로 잘라서 보내고 캐시합니다.
+    /// </summary>
+    public async Task<NearbyStopsResponse> GetNearbyStopsAsync(double lat, double lng, int radius, CancellationToken ct)
+    {
+        lat = Math.Round(lat, 3);
+        lng = Math.Round(lng, 3);
+        radius = Math.Clamp(radius, 100, 1000);
+        var (json, _) = await CachedAsync(FormattableString.Invariant($"bus:near:{lat}:{lng}:{radius}"),
+            () => Bus.GetSeoulNearbyJsonAsync(lat, lng, radius, ct));
+        return new(BusMode, BusParser.ParseSeoulNearby(json));
+    }
+
     /// <summary>같은 키를 동시에 여러 번 물어도 공공 API는 한 번만 부릅니다.</summary>
     private async Task<(string Json, DateTimeOffset FetchedAt)> CachedAsync(string key, Func<Task<string>> fetch)
     {

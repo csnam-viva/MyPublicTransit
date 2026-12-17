@@ -84,6 +84,13 @@ api.MapGet("/subway/lines/{line}/positions", async (string line, TransitService 
     return Results.Ok(await svc.GetTrainPositionsAsync(line, ct));
 });
 
+// 가까운 서울 버스 정류장. 예: /api/bus/nearby?lat=37.498&lng=127.028&radius=300
+api.MapGet("/bus/nearby", async (double lat, double lng, int? radius, TransitService svc, CancellationToken ct) =>
+{
+    if (lat is < 33 or > 39 || lng is < 124 or > 132) return Results.BadRequest("한국 안의 위도·경도를 넣으세요.");
+    return Results.Ok(await svc.GetNearbyStopsAsync(lat, lng, radius ?? 300, ct));
+});
+
 // 정류장 버스 도착. 예: /api/bus/22009?routes=146,341  /api/bus/200000150?region=gyeonggi
 api.MapGet("/bus/{stationId}", async (string stationId, string? region, string? routes, TransitService svc, CancellationToken ct) =>
 {
@@ -102,6 +109,12 @@ if (app.Environment.IsDevelopment())
         Results.Text(await src.GetArrivalsJsonAsync(station.Trim(), ct), "application/json; charset=utf-8"));
     raw.MapGet("/subway/lines/{line}/positions", async (string line, LiveSubwaySource src, CancellationToken ct) =>
         Results.Text(await src.GetPositionsJsonAsync(line.Trim(), ct), "application/json; charset=utf-8"));
+    raw.MapGet("/bus/nearby", async (double lat, double lng, int? radius, LiveBusSource src, CancellationToken ct) =>
+    {
+        var body = await src.GetSeoulNearbyRawAsync(lat, lng, Math.Clamp(radius ?? 300, 100, 1000), rejectXml: false, ct);
+        var type = body.TrimStart().StartsWith('<') ? "application/xml; charset=utf-8" : "application/json; charset=utf-8";
+        return Results.Text(body, type);
+    });
     raw.MapGet("/bus/{stationId}", async (string stationId, string? region, LiveBusSource src, CancellationToken ct) =>
     {
         if (!stationId.All(char.IsAsciiDigit)) return Results.BadRequest("정류소 번호는 숫자만 넣습니다.");

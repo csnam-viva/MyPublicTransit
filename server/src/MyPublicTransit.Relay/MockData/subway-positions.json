@@ -1,11 +1,11 @@
 {
   "errorMessage": { "status": 200, "code": "INFO-000", "message": "정상 처리되었습니다. (예시 응답)", "link": "", "developerMessage": "", "total": 6 },
   "realtimePositionList": [
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000219", "statnNm": "삼성", "trainNo": "2127", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "1", "directAt": "0", "lstcarAt": "0" },
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000220", "statnNm": "선릉", "trainNo": "2218", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" },
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000221", "statnNm": "역삼", "trainNo": "2214", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "1", "directAt": "0", "lstcarAt": "0" },
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000222", "statnNm": "강남", "trainNo": "2131", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "0", "directAt": "0", "lstcarAt": "0" },
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000224", "statnNm": "서초", "trainNo": "2209", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" },
-    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000225", "statnNm": "방배", "trainNo": "2135", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" }
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000219", "statnNm": "삼성", "trainNo": "2127", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "1", "directAt": "0", "lstcarAt": "0" },
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000220", "statnNm": "선릉", "trainNo": "2218", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" },
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000221", "statnNm": "역삼", "trainNo": "2214", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "1", "directAt": "0", "lstcarAt": "0" },
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000222", "statnNm": "강남", "trainNo": "2131", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "0", "directAt": "0", "lstcarAt": "0" },
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000224", "statnNm": "서초", "trainNo": "2209", "recptnDt": "{{NOW-20}}", "updnLine": "1", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" },
+    { "subwayId": "1002", "subwayNm": "2호선", "statnId": "1002000225", "statnNm": "방배", "trainNo": "2135", "recptnDt": "{{NOW-20}}", "updnLine": "0", "statnTid": "1002000211", "statnTnm": "성수", "trainSttus": "2", "directAt": "0", "lstcarAt": "0" }
   ]
 }

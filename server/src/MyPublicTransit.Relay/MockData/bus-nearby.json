@@ -1,0 +1,11 @@
+{
+  "comMsgHeader": { "errMsg": null },
+  "msgHeader": { "headerMsg": "정상적으로 처리되었습니다. (예시 응답)", "headerCd": "0", "itemCount": 0 },
+  "msgBody": {
+    "itemList": [
+      { "stationId": "121000012", "stationNm": "강남역.신분당선", "arsId": "22009", "gpsX": "127.0276", "gpsY": "37.4979", "dist": "85", "stationTp": "0" },
+      { "stationId": "121000011", "stationNm": "강남역", "arsId": "22008", "gpsX": "127.0281", "gpsY": "37.4985", "dist": "140", "stationTp": "0" },
+      { "stationId": "121000214", "stationNm": "강남역12번출구", "arsId": "22297", "gpsX": "127.0262", "gpsY": "37.4990", "dist": "230", "stationTp": "0" }
+    ]
+  }
+}
