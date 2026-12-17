@@ -43,11 +43,27 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 var app = builder.Build();
 app.UseExceptionHandler();
 
-app.MapGet("/health", (TransitService svc) => Results.Ok(new
+// 시작할 때 실제/예시 여부와 그 이유를 한 줄 남깁니다. 키 값은 남기지 않고 있음/없음만 씁니다.
+{
+    var o = app.Services.GetRequiredService<IOptions<TransitOptions>>().Value;
+    app.Logger.LogInformation(
+        "환경 {Env} | 지하철 {SubwayMode} (키 {SubwayKey}) | 버스 {BusMode} (키 {BusKey}) | UseMock {UseMock}",
+        app.Environment.EnvironmentName,
+        o.MockSubway ? "mock" : "live", KeyState(o.SeoulSubwayKey),
+        o.MockBus ? "mock" : "live", KeyState(o.DataGoKrServiceKey),
+        o.UseMock?.ToString() ?? "비움");
+}
+
+app.MapGet("/health", (TransitService svc, IOptions<TransitOptions> opt, IHostEnvironment env) => Results.Ok(new
 {
     status = "ok",
     subway = svc.SubwayMode,
     bus = svc.BusMode,
+    // mock으로 나올 때 원인을 보려고 넣은 항목. 키 값은 내보내지 않습니다.
+    environment = env.EnvironmentName,
+    subwayKey = KeyState(opt.Value.SeoulSubwayKey),
+    busKey = KeyState(opt.Value.DataGoKrServiceKey),
+    useMock = opt.Value.UseMock,
 }));
 
 var api = app.MapGroup("/api");
@@ -78,6 +94,8 @@ api.MapGet("/bus/{stationId}", async (string stationId, string? region, string? 
 });
 
 app.Run();
+
+static string KeyState(string? key) => string.IsNullOrWhiteSpace(key) ? "없음" : "있음";
 
 /// <summary>공공 API 오류는 502, 잘못된 요청은 400으로 돌려줍니다.</summary>
 internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger<ApiExceptionHandler> log) : IExceptionHandler

@@ -98,6 +98,18 @@ docker compose up -d --build
 
 http://서버주소:8080/health 에서 `live`로 바뀌었는지 확인합니다. `.env`는 `.gitignore`에 있어 올라가지 않습니다.
 
+### 키를 넣었는데 mock으로 나올 때
+
+서버를 시작하면 `환경 Development | 지하철 mock (키 없음) | 버스 mock (키 없음) | UseMock 비움` 같은 한 줄이 로그에 찍히고,
+`/health`에도 `environment`, `subwayKey`, `busKey`(있음·없음), `useMock`이 나옵니다. 키 값은 어디에도 찍히지 않습니다.
+
+- `키 없음`이고 user-secrets를 썼다면: `src/MyPublicTransit.Relay` 폴더에서 `dotnet user-secrets list`로 이름이 `Transit:SeoulSubwayKey`, `Transit:DataGoKrServiceKey`인지 봅니다. server 폴더에서 실행하면 프로젝트를 못 찾아 저장되지 않습니다.
+- user-secrets는 `environment`가 `Development`일 때만 읽힙니다. VS에서 http 프로필로 실행하거나 `--launch-profile http`를 붙입니다.
+- 환경변수는 이름이 `Transit__SeoulSubwayKey`(밑줄 두 개)이고, 그 창에서 띄운 프로그램에만 적용됩니다. Visual Studio는 껐다 켜야 새 값을 읽습니다.
+- `useMock`이 `true`면 키가 있어도 mock입니다.
+- 키를 바꾼 뒤에는 서버를 다시 시작해야 합니다.
+- `live`인데 502가 나면 키 자체 문제입니다. 공공데이터포털은 Decoding 키를 넣었는지, 활용신청이 승인됐는지(승인 후 반영까지 시간이 걸릴 수 있음) 확인합니다.
+
 그 밖의 설정 (`appsettings.json`의 `Transit`)
 
 | 항목 | 기본값 | 내용 |
