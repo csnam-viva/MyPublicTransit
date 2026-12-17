@@ -42,6 +42,15 @@ Flutter 안드로이드 앱입니다. 공공 API를 직접 부르지 않고 `ser
 
 VS Code를 쓰면 Flutter 확장을 깔고 `app` 폴더를 연 뒤 F5로도 됩니다.
 
+### Windows에서 빌드가 실패할 때
+
+`Could not close incremental caches ... compileDebugKotlin`이 나오면 프로젝트(예: D:)와 Flutter 패키지 캐시(보통 `C:\Users\<이름>\AppData\Local\Pub\Cache`)가 서로 다른 드라이브에 있어서 생기는 Kotlin 문제입니다. 이 저장소는 `android/gradle.properties`에 `kotlin.incremental=false`를 넣어 막아 두었습니다. 그래도 같은 오류가 나면:
+
+1. `flutter clean` 후 다시 `flutter run`
+2. 그래도 안 되면 둘을 같은 드라이브에 둡니다. 프로젝트를 C:로 옮기거나, 환경 변수 `PUB_CACHE`를 D: 폴더(예: `D:\PubCache`)로 정한 뒤 새 명령창에서 `flutter pub get`
+
+빌드 로그의 `source value 8 is obsolete` 경고는 플러그인 쪽 설정이라 무시해도 됩니다(`android/build.gradle.kts`에서 숨김). `uses or overrides a deprecated API` 안내도 플러그인 코드라 빌드에 영향이 없습니다.
+
 ### 실제 휴대폰으로 볼 때
 
 1. 휴대폰 개발자 옵션에서 USB 디버깅을 켜고 PC에 연결합니다.
