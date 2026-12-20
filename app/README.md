@@ -75,6 +75,12 @@ VS Code를 쓰면 Flutter 확장을 깔고 `app` 폴더를 연 뒤 F5로도 됩�
 4. 휴대폰 바탕화면을 길게 누르기 > 위젯 > "출퇴근 도착"을 끌어다 놓기 → 줄이 채워지는지, 새로고침 버튼이 동작하는지 확인
 5. 지하철·버스 탭의 연필 버튼으로 추가·삭제, 홈의 "지금 갱신" 확인
 
+### Android SDK 37이 필요합니다
+
+알림 패키지(flutter_local_notifications)와 androidx.core 1.19가 Android SDK 37로 컴파일하기를 요구해서 `android/app/build.gradle.kts`에 `compileSdk = 37`을 넣었습니다. SDK 37이 없으면 Android Studio > Settings > Languages & Frameworks > Android SDK > SDK Platforms에서 Android API 37을 설치하세요. targetSdk·minSdk는 그대로라 설치할 수 있는 휴대폰 범위는 바뀌지 않습니다.
+
+빌드할 때 나오는 "plugins that apply Kotlin Gradle Plugin (KGP): home_widget" 경고는 위젯 패키지 쪽 문제라 지금은 빌드에 영향이 없습니다. 패키지가 새 방식(Built-in Kotlin)으로 바뀐 판이 나오면 올리겠습니다.
+
 ### Windows에서 빌드가 실패할 때
 
 `Could not close incremental caches ... compileDebugKotlin`이 나오면 프로젝트(예: D:)와 Flutter 패키지 캐시(보통 `C:\Users\<이름>\AppData\Local\Pub\Cache`)가 서로 다른 드라이브에 있어서 생기는 Kotlin 문제입니다. 이 저장소는 `android/gradle.properties`에 `kotlin.incremental=false`를 넣어 막아 두었습니다. 그래도 같은 오류가 나면:

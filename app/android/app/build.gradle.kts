@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "io.github.csnamviva.my_public_transit"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications와 androidx.core 1.19가 Android SDK 37 이상으로 컴파일을 요구합니다.
+    // (targetSdk·minSdk는 그대로라 지원하는 휴대폰 범위는 바뀌지 않습니다.)
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
