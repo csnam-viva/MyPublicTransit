@@ -4,6 +4,10 @@
     <!-- 가까운 정류장 찾기: 앱을 쓰는 동안만 위치 사용 (백그라운드 위치 권한은 요청하지 않음) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- 도착 알림: 알림 표시(안드로이드 13+), 재부팅 후 다시 예약, 정확한 시각 알림(사용자가 설정에서 켤 수 있음) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- usesCleartextTraffic: 개발 중 PC의 http 중계 서버(10.0.2.2:5080 등)에 접속하기 위함.
          서버를 https로 배포하면 false로 바꿉니다. -->
     <application
@@ -32,7 +36,36 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- 홈 화면 위젯을 누르면 앱 열기 -->
+            <intent-filter>
+                <action android:name="es.antonborri.home_widget.action.LAUNCH" />
+            </intent-filter>
         </activity>
+        <!-- 예약 알림 (flutter_local_notifications) -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
+        <!-- 홈 화면 위젯 -->
+        <receiver android:name=".TransitWidgetProvider"
+            android:label="출퇴근 도착"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/transit_widget_info" />
+        </receiver>
+        <!-- 위젯의 새로고침 버튼 (앱이 꺼져 있어도 백그라운드에서 갱신) -->
+        <receiver android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="false" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

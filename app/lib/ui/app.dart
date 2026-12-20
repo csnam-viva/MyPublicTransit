@@ -17,17 +17,44 @@ class TransitApp extends StatelessWidget {
       title: '출퇴근 도착 정보',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
-      darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark)),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+      ),
       home: const HomeShell(),
     );
   }
 }
 
-class HomeShell extends ConsumerWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // 앱을 내릴 때 홈 화면 위젯을 최신 정보로 맞춥니다.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) ref.read(widgetRefresherProvider)();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 알림이 걸린 역·정류장은 앱이 켜져 있는 동안 계속 받아 알림 시각을 맞춥니다.
+    ref.watch(alertSyncProvider);
     final tab = ref.watch(tabProvider);
     return Scaffold(
       body: switch (tab) {
@@ -43,7 +70,10 @@ class HomeShell extends ConsumerWidget {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
           NavigationDestination(icon: Icon(Icons.subway_outlined), selectedIcon: Icon(Icons.subway), label: '지하철'),
           NavigationDestination(
-              icon: Icon(Icons.directions_bus_outlined), selectedIcon: Icon(Icons.directions_bus), label: '버스'),
+            icon: Icon(Icons.directions_bus_outlined),
+            selectedIcon: Icon(Icons.directions_bus),
+            label: '버스',
+          ),
           NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: '설정'),
         ],
       ),

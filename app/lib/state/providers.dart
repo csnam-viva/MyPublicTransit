@@ -1,36 +1,28 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/home_widget_sync.dart';
 import '../data/location.dart';
+import '../data/notifications.dart';
+import '../data/storage.dart';
 import '../data/relay_api.dart';
+import '../logic/alerts.dart';
 import '../logic/commute.dart';
+import '../models/alert.dart';
 import '../models/favorites.dart';
 import '../models/transit.dart';
 
 /// main()에서 실제 SharedPreferences로 바꿔 끼웁니다.
 final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('main에서 override'));
 
-const _settingsKey = 'settings.v1';
-const _favoritesKey = 'favorites.v1';
-
 // ── 설정 ──────────────────────────────────────────────
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
-  AppSettings build() {
-    final raw = ref.read(sharedPrefsProvider).getString(_settingsKey);
-    if (raw == null) return const AppSettings();
-    try {
-      return AppSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-    } catch (_) {
-      return const AppSettings();
-    }
-  }
+  AppSettings build() => loadSettings(ref.read(sharedPrefsProvider));
 
   void update(AppSettings Function(AppSettings) change) {
     state = change(state);
-    ref.read(sharedPrefsProvider).setString(_settingsKey, jsonEncode(state.toJson()));
+    saveSettings(ref.read(sharedPrefsProvider), state);
   }
 }
 
@@ -39,31 +31,37 @@ final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(Setting
 // ── 즐겨찾기 (출근·퇴근 그룹) ───────────────────────────
 class FavoritesNotifier extends Notifier<List<FavoriteGroup>> {
   @override
-  List<FavoriteGroup> build() {
-    final raw = ref.read(sharedPrefsProvider).getString(_favoritesKey);
-    if (raw == null) return FavoriteGroup.defaults();
-    try {
-      final list = (jsonDecode(raw) as List).whereType<Map<String, dynamic>>().map(FavoriteGroup.fromJson).toList();
-      return list.isEmpty ? FavoriteGroup.defaults() : list;
-    } catch (_) {
-      return FavoriteGroup.defaults();
+  List<FavoriteGroup> build() => loadFavorites(ref.read(sharedPrefsProvider));
+
+  void addItem(String groupId, FavoriteItem item) => _edit(groupId, (items) => [...items, item]);
+
+  void removeAt(String groupId, int index) => _edit(groupId, (items) => [...items]..removeAt(index));
+
+  /// 여러 그룹에 한 번에 추가 (이미 있으면 건너뜀)
+  void addToGroups(FavoriteItem item, Iterable<String> groupIds) {
+    for (final id in groupIds) {
+      _edit(id, (items) => items.any((i) => i.key == item.key) ? items : [...items, item]);
     }
   }
 
-  FavoriteGroup group(String id) => state.firstWhere((g) => g.id == id, orElse: () => state.first);
+  /// 그룹에 넣거나 뺍니다 (지하철·버스 탭의 출근·퇴근 칩)
+  void setMembership(String groupId, FavoriteItem item, bool member) => _edit(
+    groupId,
+    (items) => member
+        ? (items.any((i) => i.key == item.key) ? items : [...items, item])
+        : items.where((i) => i.key != item.key).toList(),
+  );
 
-  void addItem(String groupId, FavoriteItem item) =>
-      _edit(groupId, (items) => [...items, item]);
-
-  void removeAt(String groupId, int index) =>
-      _edit(groupId, (items) => [...items]..removeAt(index));
-
-  void replaceAt(String groupId, int index, FavoriteItem item) =>
-      _edit(groupId, (items) => [...items]..[index] = item);
+  /// 모든 그룹에서 지웁니다
+  void removeEverywhere(FavoriteItem item) {
+    for (final g in state) {
+      setMembership(g.id, item, false);
+    }
+  }
 
   void _edit(String groupId, List<FavoriteItem> Function(List<FavoriteItem>) change) {
     state = [for (final g in state) g.id == groupId ? g.copyWith(items: change(g.items)) : g];
-    ref.read(sharedPrefsProvider).setString(_favoritesKey, jsonEncode(state.map((g) => g.toJson()).toList()));
+    saveFavorites(ref.read(sharedPrefsProvider), state);
   }
 }
 
@@ -83,8 +81,7 @@ final groupOverrideProvider = NotifierProvider<GroupOverrideNotifier, String?>(G
 
 final activeGroupProvider = Provider<FavoriteGroup>((ref) {
   final groups = ref.watch(favoritesProvider);
-  final id = ref.watch(groupOverrideProvider) ??
-      autoGroupId(ref.watch(clockProvider)(), ref.watch(settingsProvider));
+  final id = ref.watch(groupOverrideProvider) ?? autoGroupId(ref.watch(clockProvider)(), ref.watch(settingsProvider));
   return groups.firstWhere((g) => g.id == id, orElse: () => groups.first);
 });
 
@@ -168,3 +165,144 @@ final allBusFavoritesProvider = Provider<List<BusFavorite>>((ref) {
 
 /// 현재 위치 읽기 (테스트에서 바꿔 끼움)
 final locationReaderProvider = Provider<Future<({double lat, double lng})> Function()>((ref) => currentLocation);
+
+// ── 지금 갱신 ──────────────────────────────────────────
+/// 화면에 보이는 도착 정보를 바로 다시 받습니다. 서버도 30초 동안은 같은 응답을 줄 수 있습니다.
+Future<void> refreshNow(
+  WidgetRef ref, {
+  Iterable<String> stations = const [],
+  Iterable<BusKey> stops = const [],
+  Iterable<String> lines = const [],
+}) async {
+  await Future.wait<Object?>([
+    for (final s in stations)
+      ref.refresh(subwayArrivalsProvider(s).future).then<Object?>((v) => v, onError: (_) => null),
+    for (final k in stops) ref.refresh(busArrivalsProvider(k).future).then<Object?>((v) => v, onError: (_) => null),
+    for (final l in lines) ref.refresh(trainPositionsProvider(l).future).then<Object?>((v) => v, onError: (_) => null),
+  ]);
+}
+
+// ── 도착 알림 ──────────────────────────────────────────
+/// main()에서 실제 알림 창구로 바꿔 끼웁니다.
+final alertSchedulerProvider = Provider<AlertScheduler>((ref) => NoopAlertScheduler());
+
+class AlertsNotifier extends Notifier<List<ArrivalAlert>> {
+  @override
+  List<ArrivalAlert> build() {
+    final now = ref.read(clockProvider)();
+    return loadAlerts(ref.read(sharedPrefsProvider)).where((a) => !isExpired(a, now)).toList();
+  }
+
+  AlertScheduler get _scheduler => ref.read(alertSchedulerProvider);
+
+  /// 알림을 추가하고 휴대폰에 예약합니다. 권한이 없으면 false.
+  Future<bool> add({
+    required String kind,
+    required String stationKey,
+    required String targetKey,
+    required String title,
+    required DateTime dueAt,
+    required int leadMinutes,
+    required AlertMode mode,
+  }) async {
+    if (!await _scheduler.requestPermission()) return false;
+    final used = state.map((a) => a.id).toSet();
+    var id = ref.read(clockProvider)().millisecondsSinceEpoch ~/ 1000 % 1000000;
+    while (used.contains(id)) {
+      id++;
+    }
+    final alert = ArrivalAlert(
+      id: id,
+      kind: kind,
+      stationKey: stationKey,
+      targetKey: targetKey,
+      title: title,
+      dueAt: dueAt,
+      leadMinutes: leadMinutes,
+      mode: mode,
+    );
+    // 같은 열차·버스, 같은 종류의 알림은 하나만 둡니다.
+    for (final old in state.where((a) => _same(a, alert))) {
+      await _scheduler.cancel(old.id);
+    }
+    _set([...state.where((a) => !_same(a, alert)), alert]);
+    await _scheduler.schedule(alert.id, alert.notifyAt, alert.title, alert.body);
+    return true;
+  }
+
+  bool _same(ArrivalAlert a, ArrivalAlert b) =>
+      a.kind == b.kind && a.stationKey == b.stationKey && a.targetKey == b.targetKey && a.mode == b.mode;
+
+  Future<void> remove(int id) async {
+    await _scheduler.cancel(id);
+    _set(state.where((a) => a.id != id).toList());
+  }
+
+  /// 새 도착 정보로 예상 시각을 고치고, 바뀌었으면 다시 예약합니다.
+  void applySubway(String station, SubwayArrivals data) =>
+      _apply((a) => a.kind == 'subway' && a.stationKey == station, (a, now) => subwayDueAt(data, a.targetKey, now));
+
+  void applyBus(String stationKey, BusArrivals data) => _apply(
+    (a) => a.kind == 'bus' && a.stationKey == stationKey,
+    (a, now) => busDueAt(data, a.targetKey, a.dueAt, now),
+  );
+
+  void _apply(bool Function(ArrivalAlert) match, DateTime? Function(ArrivalAlert, DateTime) newDue) {
+    final now = ref.read(clockProvider)();
+    var changed = false;
+    final next = <ArrivalAlert>[];
+    for (final a in state) {
+      if (isExpired(a, now)) {
+        changed = true;
+        continue;
+      }
+      final due = match(a) ? newDue(a, now) : null;
+      if (due != null && dueChanged(due, a.dueAt) && a.notifyAt.isAfter(now)) {
+        final updated = a.copyWith(dueAt: due);
+        _scheduler.schedule(updated.id, updated.notifyAt, updated.title, updated.body);
+        next.add(updated);
+        changed = true;
+      } else {
+        next.add(a);
+      }
+    }
+    if (changed) _set(next);
+  }
+
+  void _set(List<ArrivalAlert> list) {
+    state = list;
+    saveAlerts(ref.read(sharedPrefsProvider), list);
+  }
+}
+
+final alertsProvider = NotifierProvider<AlertsNotifier, List<ArrivalAlert>>(AlertsNotifier.new);
+
+/// 앱이 켜져 있는 동안 알림 대상 역·정류장의 도착 정보를 계속 받아 알림 시각을 고칩니다.
+final alertSyncProvider = Provider<void>((ref) {
+  final alerts = ref.watch(alertsProvider);
+  final notifier = ref.read(alertsProvider.notifier);
+  for (final station in alerts.where((a) => a.kind == 'subway').map((a) => a.stationKey).toSet()) {
+    ref.listen(subwayArrivalsProvider(station), (_, next) {
+      if (next.hasValue && !next.isLoading) notifier.applySubway(station, next.requireValue);
+    });
+  }
+  for (final key in alerts.where((a) => a.kind == 'bus').map((a) => a.stationKey).toSet()) {
+    final parts = key.split('|');
+    if (parts.length != 2) continue;
+    ref.listen(busArrivalsProvider((region: parts[0], stationId: parts[1])), (_, next) {
+      if (next.hasValue && !next.isLoading) notifier.applyBus(key, next.requireValue);
+    });
+  }
+});
+
+/// 홈 화면 위젯 갱신 (테스트에서 바꿔 끼움)
+final widgetRefresherProvider = Provider<Future<void> Function()>((ref) {
+  final prefs = ref.watch(sharedPrefsProvider);
+  return () async {
+    try {
+      await refreshHomeWidget(prefs);
+    } catch (_) {
+      // 위젯이 없는 환경 등: 앱 동작에는 영향 없음
+    }
+  };
+});

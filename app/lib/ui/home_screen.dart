@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:intl/intl.dart';
+
 import '../logic/commute.dart';
+import '../models/alert.dart';
 import '../models/favorites.dart';
 import '../models/transit.dart';
 import '../state/providers.dart';
+import 'alert_sheet.dart';
 import 'common.dart';
 
 /// 1. 홈: 출근·퇴근 그룹, 지하철 양방향 다음 열차 2대, 내 버스, "지금 나가면"
@@ -15,46 +19,40 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = ref.watch(favoritesProvider);
     final active = ref.watch(activeGroupProvider);
-    final settings = ref.watch(settingsProvider);
+
+    // 지금 그룹의 역·정류장만 바로 다시 받습니다.
+    Future<void> refresh() => refreshNow(
+      ref,
+      stations: active.items.whereType<SubwayFavorite>().map((f) => f.station).toSet(),
+      stops: active.items.whereType<BusFavorite>().map((f) => (region: f.region, stationId: f.stationId)),
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('출퇴근 도착 정보'),
-        actions: [
-          IconButton(
-            tooltip: '지금 새로고침',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.invalidate(subwayArrivalsProvider);
-              ref.invalidate(busArrivalsProvider);
-            },
-          ),
-        ],
+        actions: [RefreshNowButton(onRefresh: refresh, compact: true)],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(subwayArrivalsProvider);
-          ref.invalidate(busArrivalsProvider);
-        },
+        onRefresh: refresh,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(children: [
-                SegmentedButton<String>(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<String>(
                   segments: [for (final g in groups) ButtonSegment(value: g.id, label: Text(g.name))],
                   selected: {active.id},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => ref.read(groupOverrideProvider.notifier).set(s.first),
                 ),
-                const Spacer(),
-                Text('${settings.refreshSeconds}초마다 갱신', style: Theme.of(context).textTheme.bodySmall),
-              ]),
+              ),
             ),
+            RefreshBar(onRefresh: refresh),
+            const AlertList(),
             if (active.items.isEmpty)
-              EmptyHint('${active.name} 그룹에 역이나 정류장이 없어요.',
-                  onGo: () => ref.read(tabProvider.notifier).go(3)),
+              EmptyHint('${active.name} 그룹에 역이나 정류장이 없어요.', onGo: () => ref.read(tabProvider.notifier).go(3)),
             for (final item in active.items)
               switch (item) {
                 SubwayFavorite f => SubwayHomeCard(fav: f),
@@ -87,74 +85,147 @@ class SubwayHomeCard extends ConsumerWidget {
         },
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(Icons.subway, color: theme.colorScheme.primary),
-              const SizedBox(width: 6),
-              Expanded(child: Text('${fav.station}역 · ${fav.line}', style: theme.textTheme.titleMedium)),
-              if (value.hasValue) UpdatedAt(value.requireValue.fetchedAt, source: value.requireValue.source),
-            ]),
-            const SizedBox(height: 8),
-            AsyncView(
-              value: value,
-              compact: true,
-              builder: (data) {
-                final byDir = trainsByDirection(data.trains, line: fav.line);
-                final dirs = filterDirections(byDir.keys, fav.directions);
-                if (dirs.isEmpty) return const Text('지금 도착 예정인 열차가 없어요.');
-                final all = data.trains.where((t) => t.lineName.isEmpty || t.lineName == fav.line);
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final d in dirs) _DirectionRow(direction: d, trains: byDir[d]!, walkMinutes: walk, all: all),
-                ]);
-              },
-            ),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.subway, color: theme.colorScheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('${fav.station}역 · ${fav.line}', style: theme.textTheme.titleMedium)),
+                  if (value.hasValue) UpdatedAt(value.requireValue.fetchedAt, source: value.requireValue.source),
+                ],
+              ),
+              const SizedBox(height: 8),
+              AsyncView(
+                value: value,
+                compact: true,
+                builder: (data) {
+                  final byDir = trainsByDirection(data.trains, line: fav.line);
+                  final dirs = filterDirections(byDir.keys, fav.directions);
+                  if (dirs.isEmpty) return const Text('지금 도착 예정인 열차가 없어요.');
+                  final all = data.trains.where((t) => t.lineName.isEmpty || t.lineName == fav.line);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final d in dirs)
+                        _DirectionRow(
+                          direction: d,
+                          trains: byDir[d]!,
+                          walkMinutes: walk,
+                          all: all,
+                          station: fav.station,
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _DirectionRow extends StatelessWidget {
-  const _DirectionRow({required this.direction, required this.trains, required this.walkMinutes, required this.all});
+class _DirectionRow extends ConsumerWidget {
+  const _DirectionRow({
+    required this.direction,
+    required this.trains,
+    required this.walkMinutes,
+    required this.all,
+    required this.station,
+  });
   final String direction;
   final List<SubwayArrival> trains;
   final int walkMinutes;
   final Iterable<SubwayArrival> all;
+  final String station;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final towards = trains.first.towards;
     final catchable = catchableTrain(all.where((t) => t.direction == direction), walkMinutes);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(towards == null ? direction : '$direction · $towards 방면', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Row(children: [
-          for (final (i, t) in trains.indexed)
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(arrivalText(t.secondsToArrival, t.message),
-                    style: i == 0
-                        ? theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)
-                        : theme.textTheme.titleLarge),
-                Text('${t.destination}행${t.isExpress ? ' · 급행' : ''}${t.isLastTrain ? ' · 막차' : ''}',
-                    style: theme.textTheme.bodySmall),
-              ]),
-            ),
-        ]),
-        const SizedBox(height: 4),
-        Text(
-          catchable == null
-              ? '지금 나가면(도보 $walkMinutes분) 탈 수 있는 열차 정보가 아직 없어요'
-              : '지금 나가면 ${arrivalText(catchable.secondsToArrival, '')} 뒤 ${catchable.destination}행을 탈 수 있어요',
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(towards == null ? direction : '$direction · $towards 방면', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (final (i, t) in trains.indexed)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        arrivalText(t.secondsToArrival, t.message),
+                        style: i == 0
+                            ? theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)
+                            : theme.textTheme.titleLarge,
+                      ),
+                      Text(
+                        '${t.destination}행${t.isExpress ? ' · 급행' : ''}${t.isLastTrain ? ' · 막차' : ''}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  catchable == null
+                      ? '지금 나가면(도보 $walkMinutes분) 탈 수 있는 열차 정보가 아직 없어요'
+                      : '지금 나가면 ${arrivalText(catchable.secondsToArrival, '')} 뒤 ${catchable.destination}행을 탈 수 있어요',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
+                ),
+              ),
+              if (catchable != null && catchable.secondsToArrival != null)
+                TextButton.icon(
+                  icon: const Icon(Icons.directions_walk, size: 18),
+                  label: const Text('나갈 때 알림'),
+                  onPressed: () => _leaveAlert(context, ref, catchable, station),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
+}
+
+/// "지금 나가면" 열차에 나갈 시간 알림을 겁니다 (도착 시각 - 도보 시간).
+Future<void> _leaveAlert(BuildContext context, WidgetRef ref, SubwayArrival t, String station) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final walk = ref.read(settingsProvider).walkMinutes;
+  final due = ref.read(clockProvider)().add(Duration(seconds: t.secondsToArrival!));
+  final ok = await ref
+      .read(alertsProvider.notifier)
+      .add(
+        kind: 'subway',
+        stationKey: station,
+        targetKey: t.trainNo,
+        title: '$station ${t.direction} ${t.trainNo} ${t.destination}행',
+        dueAt: due,
+        leadMinutes: walk,
+        mode: AlertMode.leave,
+      );
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        ok
+            ? '${DateFormat('HH:mm').format(due.subtract(Duration(minutes: walk)))}에 나갈 시간을 알려 드릴게요.'
+            : '알림 권한이 없어서 알림을 걸지 못했어요. 휴대폰 설정 > 앱 > 알림에서 허용할 수 있어요.',
+      ),
+    ),
+  );
 }
 
 class BusHomeCard extends ConsumerWidget {
@@ -177,28 +248,35 @@ class BusHomeCard extends ConsumerWidget {
         },
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(Icons.directions_bus, color: theme.colorScheme.secondary),
-              const SizedBox(width: 6),
-              Expanded(child: Text(fav.name.isEmpty ? fav.stationId : fav.name, style: theme.textTheme.titleMedium)),
-              if (value.hasValue) UpdatedAt(value.requireValue.fetchedAt, source: value.requireValue.source),
-            ]),
-            const SizedBox(height: 6),
-            AsyncView(
-              value: value,
-              compact: true,
-              builder: (data) {
-                final routes = fav.routes.isEmpty
-                    ? data.routes
-                    : data.routes.where((r) => fav.routes.contains(r.routeName)).toList();
-                if (routes.isEmpty) return const Text('내 버스 도착 정보가 없어요.');
-                return Column(children: [
-                  for (final r in routes) _BusRow(route: r, walkMinutes: walk),
-                ]);
-              },
-            ),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.directions_bus, color: theme.colorScheme.secondary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(fav.name.isEmpty ? fav.stationId : fav.name, style: theme.textTheme.titleMedium),
+                  ),
+                  if (value.hasValue) UpdatedAt(value.requireValue.fetchedAt, source: value.requireValue.source),
+                ],
+              ),
+              const SizedBox(height: 6),
+              AsyncView(
+                value: value,
+                compact: true,
+                builder: (data) {
+                  final routes = fav.routes.isEmpty
+                      ? data.routes
+                      : data.routes.where((r) => fav.routes.contains(r.routeName)).toList();
+                  if (routes.isEmpty) return const Text('내 버스 도착 정보가 없어요.');
+                  return Column(
+                    children: [for (final r in routes) _BusRow(route: r, walkMinutes: walk)],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -218,20 +296,22 @@ class _BusRow extends StatelessWidget {
     final late = first?.secondsToArrival != null && first!.secondsToArrival! < walkMinutes * 60;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        SizedBox(width: 72, child: Text(route.routeName, style: theme.textTheme.titleMedium)),
-        Expanded(
-          child: Text(
-            first == null ? '도착 정보 없음' : arrivalText(first.secondsToArrival, first.message),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: late ? theme.colorScheme.outline : null,
+      child: Row(
+        children: [
+          SizedBox(width: 72, child: Text(route.routeName, style: theme.textTheme.titleMedium)),
+          Expanded(
+            child: Text(
+              first == null ? '도착 정보 없음' : arrivalText(first.secondsToArrival, first.message),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: late ? theme.colorScheme.outline : null,
+              ),
             ),
           ),
-        ),
-        if (second != null)
-          Text('다음 ${arrivalText(second.secondsToArrival, second.message)}', style: theme.textTheme.bodySmall),
-      ]),
+          if (second != null)
+            Text('다음 ${arrivalText(second.secondsToArrival, second.message)}', style: theme.textTheme.bodySmall),
+        ],
+      ),
     );
   }
 }

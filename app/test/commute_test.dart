@@ -6,15 +6,15 @@ import 'package:my_public_transit/models/transit.dart';
 import 'package:my_public_transit/ui/line_graph.dart';
 
 SubwayArrival train(String no, String dir, int? sec) => SubwayArrival(
-      trainNo: no,
-      lineId: '1002',
-      lineName: '2호선',
-      direction: dir,
-      destination: '성수',
-      message: '',
-      arrivalStatus: '',
-      secondsToArrival: sec,
-    );
+  trainNo: no,
+  lineId: '1002',
+  lineName: '2호선',
+  direction: dir,
+  destination: '성수',
+  message: '',
+  arrivalStatus: '',
+  secondsToArrival: sec,
+);
 
 void main() {
   test('퇴근 시각 전에는 출근, 이후에는 퇴근 그룹', () {
@@ -61,12 +61,44 @@ void main() {
     // 화면 왼쪽부터 방배(0) … 강남(3) … 삼성(6)
     final stations = stationWindow(lineTable['2호선']!, '강남', 3)!.reversed.toList();
     expect(stations.first.name, '방배');
-    final placed = placeTrains(stations, const [
-      TrainPosition(trainNo: 'A', stationId: '1002000225', stationName: '방배', direction: '내선', destination: '', status: '출발'),
-      TrainPosition(trainNo: 'B', stationId: '1002000221', stationName: '역삼', direction: '외선', destination: '', status: '출발'),
-      TrainPosition(trainNo: 'C', stationId: '1002000222', stationName: '강남', direction: '외선', destination: '', status: '진입'),
-      TrainPosition(trainNo: 'D', stationId: '1002000201', stationName: '시청', direction: '외선', destination: '', status: '도착'),
-    ], {'A'});
+    final placed = placeTrains(
+      stations,
+      const [
+        TrainPosition(
+          trainNo: 'A',
+          stationId: '1002000225',
+          stationName: '방배',
+          direction: '내선',
+          destination: '',
+          status: '출발',
+        ),
+        TrainPosition(
+          trainNo: 'B',
+          stationId: '1002000221',
+          stationName: '역삼',
+          direction: '외선',
+          destination: '',
+          status: '출발',
+        ),
+        TrainPosition(
+          trainNo: 'C',
+          stationId: '1002000222',
+          stationName: '강남',
+          direction: '외선',
+          destination: '',
+          status: '진입',
+        ),
+        TrainPosition(
+          trainNo: 'D',
+          stationId: '1002000201',
+          stationName: '시청',
+          direction: '외선',
+          destination: '',
+          status: '도착',
+        ),
+      ],
+      {'A'},
+    );
     final byNo = {for (final t in placed) t.trainNo: t};
     expect(byNo.containsKey('D'), isFalse); // 범위 밖
     expect(byNo['A']!.upper, isTrue);

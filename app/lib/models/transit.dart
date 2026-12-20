@@ -3,8 +3,7 @@
 DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 int? _int(Object? v) => v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
 String _str(Object? v) => v?.toString() ?? '';
-List<Map<String, dynamic>> _list(Object? v) =>
-    v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
+List<Map<String, dynamic>> _list(Object? v) => v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
 
 class SubwayArrival {
   const SubwayArrival({
@@ -47,20 +46,20 @@ class SubwayArrival {
   }
 
   factory SubwayArrival.fromJson(Map<String, dynamic> j) => SubwayArrival(
-        trainNo: _str(j['trainNo']),
-        lineId: _str(j['lineId']),
-        lineName: _str(j['lineName']),
-        direction: _str(j['direction']),
-        heading: j['heading'] as String?,
-        destination: _str(j['destination']),
-        message: _str(j['message']),
-        currentLocation: j['currentLocation'] as String?,
-        arrivalStatus: _str(j['arrivalStatus']),
-        secondsToArrival: _int(j['secondsToArrival']),
-        isExpress: j['isExpress'] == true,
-        isLastTrain: j['isLastTrain'] == true,
-        receivedAt: _date(j['receivedAt']),
-      );
+    trainNo: _str(j['trainNo']),
+    lineId: _str(j['lineId']),
+    lineName: _str(j['lineName']),
+    direction: _str(j['direction']),
+    heading: j['heading'] as String?,
+    destination: _str(j['destination']),
+    message: _str(j['message']),
+    currentLocation: j['currentLocation'] as String?,
+    arrivalStatus: _str(j['arrivalStatus']),
+    secondsToArrival: _int(j['secondsToArrival']),
+    isExpress: j['isExpress'] == true,
+    isLastTrain: j['isLastTrain'] == true,
+    receivedAt: _date(j['receivedAt']),
+  );
 }
 
 class SubwayArrivals {
@@ -71,11 +70,11 @@ class SubwayArrivals {
   final List<SubwayArrival> trains;
 
   factory SubwayArrivals.fromJson(Map<String, dynamic> j) => SubwayArrivals(
-        station: _str(j['station']),
-        source: _str(j['source']),
-        fetchedAt: _date(j['fetchedAt']),
-        trains: _list(j['trains']).map(SubwayArrival.fromJson).toList(),
-      );
+    station: _str(j['station']),
+    source: _str(j['source']),
+    fetchedAt: _date(j['fetchedAt']),
+    trains: _list(j['trains']).map(SubwayArrival.fromJson).toList(),
+  );
 }
 
 class TrainPosition {
@@ -100,15 +99,15 @@ class TrainPosition {
   final bool isLastTrain;
 
   factory TrainPosition.fromJson(Map<String, dynamic> j) => TrainPosition(
-        trainNo: _str(j['trainNo']),
-        stationId: _str(j['stationId']),
-        stationName: _str(j['stationName']),
-        direction: _str(j['direction']),
-        destination: _str(j['destination']),
-        status: _str(j['status']),
-        isExpress: j['isExpress'] == true,
-        isLastTrain: j['isLastTrain'] == true,
-      );
+    trainNo: _str(j['trainNo']),
+    stationId: _str(j['stationId']),
+    stationName: _str(j['stationName']),
+    direction: _str(j['direction']),
+    destination: _str(j['destination']),
+    status: _str(j['status']),
+    isExpress: j['isExpress'] == true,
+    isLastTrain: j['isLastTrain'] == true,
+  );
 }
 
 class TrainPositions {
@@ -119,11 +118,11 @@ class TrainPositions {
   final List<TrainPosition> trains;
 
   factory TrainPositions.fromJson(Map<String, dynamic> j) => TrainPositions(
-        line: _str(j['line']),
-        source: _str(j['source']),
-        fetchedAt: _date(j['fetchedAt']),
-        trains: _list(j['trains']).map(TrainPosition.fromJson).toList(),
-      );
+    line: _str(j['line']),
+    source: _str(j['source']),
+    fetchedAt: _date(j['fetchedAt']),
+    trains: _list(j['trains']).map(TrainPosition.fromJson).toList(),
+  );
 }
 
 class BusArrivalItem {
@@ -148,15 +147,15 @@ class BusArrivalItem {
   final bool isLastBus;
 
   factory BusArrivalItem.fromJson(Map<String, dynamic> j) => BusArrivalItem(
-        message: _str(j['message']),
-        secondsToArrival: _int(j['secondsToArrival']),
-        stopsAway: _int(j['stopsAway']),
-        plateNo: j['plateNo'] as String?,
-        isLowFloor: j['isLowFloor'] == true,
-        congestion: _str(j['congestion']).isEmpty ? '정보없음' : _str(j['congestion']),
-        remainingSeats: _int(j['remainingSeats']),
-        isLastBus: j['isLastBus'] == true,
-      );
+    message: _str(j['message']),
+    secondsToArrival: _int(j['secondsToArrival']),
+    stopsAway: _int(j['stopsAway']),
+    plateNo: j['plateNo'] as String?,
+    isLowFloor: j['isLowFloor'] == true,
+    congestion: _str(j['congestion']).isEmpty ? '정보없음' : _str(j['congestion']),
+    remainingSeats: _int(j['remainingSeats']),
+    isLastBus: j['isLastBus'] == true,
+  );
 }
 
 class BusRouteArrival {
@@ -167,11 +166,11 @@ class BusRouteArrival {
   final List<BusArrivalItem> buses;
 
   factory BusRouteArrival.fromJson(Map<String, dynamic> j) => BusRouteArrival(
-        routeName: _str(j['routeName']),
-        routeId: j['routeId'] as String?,
-        direction: j['direction'] as String?,
-        buses: _list(j['buses']).map(BusArrivalItem.fromJson).toList(),
-      );
+    routeName: _str(j['routeName']),
+    routeId: j['routeId'] as String?,
+    direction: j['direction'] as String?,
+    buses: _list(j['buses']).map(BusArrivalItem.fromJson).toList(),
+  );
 }
 
 class BusArrivals {
@@ -191,13 +190,13 @@ class BusArrivals {
   final List<BusRouteArrival> routes;
 
   factory BusArrivals.fromJson(Map<String, dynamic> j) => BusArrivals(
-        region: _str(j['region']),
-        stationId: _str(j['stationId']),
-        stationName: j['stationName'] as String?,
-        source: _str(j['source']),
-        fetchedAt: _date(j['fetchedAt']),
-        routes: _list(j['routes']).map(BusRouteArrival.fromJson).toList(),
-      );
+    region: _str(j['region']),
+    stationId: _str(j['stationId']),
+    stationName: j['stationName'] as String?,
+    source: _str(j['source']),
+    fetchedAt: _date(j['fetchedAt']),
+    routes: _list(j['routes']).map(BusRouteArrival.fromJson).toList(),
+  );
 }
 
 class NearbyStop {
@@ -206,9 +205,6 @@ class NearbyStop {
   final String name;
   final int? distanceMeters;
 
-  factory NearbyStop.fromJson(Map<String, dynamic> j) => NearbyStop(
-        arsId: _str(j['arsId']),
-        name: _str(j['name']),
-        distanceMeters: _int(j['distanceMeters']),
-      );
+  factory NearbyStop.fromJson(Map<String, dynamic> j) =>
+      NearbyStop(arsId: _str(j['arsId']), name: _str(j['name']), distanceMeters: _int(j['distanceMeters']));
 }

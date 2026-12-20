@@ -9,7 +9,14 @@ void main() {
       'source': 'live',
       'fetchedAt': '2026-12-17T08:12:30+09:00',
       'trains': [
-        {'trainNo': '2214', 'direction': '외선', 'heading': '성수행 - 교대방면', 'destination': '성수', 'message': '전역 도착', 'secondsToArrival': 90},
+        {
+          'trainNo': '2214',
+          'direction': '외선',
+          'heading': '성수행 - 교대방면',
+          'destination': '성수',
+          'message': '전역 도착',
+          'secondsToArrival': 90,
+        },
         {'trainNo': '2218', 'direction': '외선', 'destination': '성수', 'message': '곧 도착', 'secondsToArrival': null},
       ],
     });

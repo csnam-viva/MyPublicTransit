@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../state/providers.dart';
+
 final _hms = DateFormat('HH:mm:ss');
 String formatTime(DateTime? t) => t == null ? '--:--:--' : _hms.format(t.toLocal());
 
@@ -18,10 +20,10 @@ class AsyncView<T> extends StatelessWidget {
       final child = builder(value.requireValue);
       if (!value.hasError) return child;
       // 이전 값은 보여 주고, 이번 갱신이 실패했다는 표시만 덧붙입니다.
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        child,
-        ErrorText('갱신 실패: ${value.error}', small: true),
-      ]);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [child, ErrorText('갱신 실패: ${value.error}', small: true)],
+      );
     }
     if (value.hasError) return ErrorText(value.error.toString());
     return Padding(
@@ -41,14 +43,18 @@ class ErrorText extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(children: [
-        Icon(Icons.error_outline, size: small ? 14 : 18, color: cs.error),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(message,
-              style: TextStyle(color: cs.error, fontSize: small ? 12 : 14)),
-        ),
-      ]),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, size: small ? 14 : 18, color: cs.error),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: cs.error, fontSize: small ? 12 : 14),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -78,10 +84,13 @@ class UpdatedAt extends StatelessWidget {
   final String? source;
 
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('${formatTime(time)} 갱신', style: Theme.of(context).textTheme.bodySmall),
-        if (source != null) SourceBadge(source!),
-      ]);
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text('${formatTime(time)} 갱신', style: Theme.of(context).textTheme.bodySmall),
+      if (source != null) SourceBadge(source!),
+    ],
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -91,29 +100,100 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-        child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-          ?trailing,
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+    child: Row(
+      children: [
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 /// 즐겨찾기가 비었을 때 설정으로 보내는 안내
 class EmptyHint extends ConsumerWidget {
-  const EmptyHint(this.text, {super.key, required this.onGo});
+  const EmptyHint(this.text, {super.key, required this.onGo, this.buttonText = '설정에서 추가'});
   final String text;
   final VoidCallback onGo;
+  final String buttonText;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(text, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onGo, child: const Text('설정에서 추가')),
-          ]),
-        ),
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          FilledButton.tonal(onPressed: onGo, child: Text(buttonText)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "지금 갱신" 버튼. 누르면 바로 다시 불러오고, 받는 동안 돌아가는 표시를 보여 줍니다.
+class RefreshNowButton extends StatefulWidget {
+  const RefreshNowButton({super.key, required this.onRefresh, this.compact = false});
+  final Future<void> Function() onRefresh;
+
+  /// true면 앱바용 아이콘 버튼
+  final bool compact;
+
+  @override
+  State<RefreshNowButton> createState() => _RefreshNowButtonState();
+}
+
+class _RefreshNowButtonState extends State<RefreshNowButton> {
+  bool busy = false;
+
+  Future<void> _run() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const spinner = SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
+    if (widget.compact) {
+      return IconButton(
+        tooltip: '지금 갱신',
+        onPressed: busy ? null : _run,
+        icon: busy ? spinner : const Icon(Icons.refresh),
       );
+    }
+    return FilledButton.tonalIcon(
+      onPressed: busy ? null : _run,
+      icon: busy ? spinner : const Icon(Icons.refresh, size: 18),
+      label: const Text('지금 갱신'),
+    );
+  }
+}
+
+/// "30초마다 자동 갱신 [지금 갱신]" 한 줄
+class RefreshBar extends ConsumerWidget {
+  const RefreshBar({super.key, required this.onRefresh, this.leading});
+  final Future<void> Function() onRefresh;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seconds = ref.watch(settingsProvider.select((s) => s.refreshSeconds));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 8)],
+          Expanded(child: Text('$seconds초마다 자동 갱신', style: Theme.of(context).textTheme.bodySmall)),
+          RefreshNowButton(onRefresh: onRefresh),
+        ],
+      ),
+    );
+  }
 }

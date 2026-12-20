@@ -23,11 +23,7 @@ class GraphTrain {
 bool isUpperDirection(String direction) => direction == '상행' || direction == '내선';
 
 /// 열차 위치 목록을 그래프 칸으로 바꿉니다. [stations]는 화면 왼쪽부터의 순서.
-List<GraphTrain> placeTrains(
-  List<LineStation> stations,
-  List<TrainPosition> positions,
-  Set<String> arrivingTrainNos,
-) {
+List<GraphTrain> placeTrains(List<LineStation> stations, List<TrainPosition> positions, Set<String> arrivingTrainNos) {
   final index = {for (final (i, s) in stations.indexed) s.id: i};
   final result = <GraphTrain>[];
   for (final p in positions) {
@@ -41,12 +37,9 @@ List<GraphTrain> placeTrains(
       _ => 0.0, // 진입·도착
     };
     final slot = (i + offset).clamp(0.0, stations.length - 1.0);
-    result.add(GraphTrain(
-      trainNo: p.trainNo,
-      slot: slot,
-      upper: upper,
-      arriving: arrivingTrainNos.contains(p.trainNo),
-    ));
+    result.add(
+      GraphTrain(trainNo: p.trainNo, slot: slot, upper: upper, arriving: arrivingTrainNos.contains(p.trainNo)),
+    );
   }
   return result;
 }
@@ -74,30 +67,32 @@ class LineGraph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return LayoutBuilder(builder: (context, c) {
-      final width = (stations.length * minSlotWidth).clamp(c.maxWidth, double.infinity);
-      final painter = _LineGraphPainter(
-        stations: stations,
-        selected: selected,
-        trains: trains,
-        upperLabel: upperLabel,
-        lowerLabel: lowerLabel,
-        line: cs.primary,
-        text: cs.onSurface,
-        muted: cs.outline,
-        arriving: cs.primary,
-        departed: cs.outlineVariant,
-        onTrain: cs.onPrimary,
-        surface: cs.surface,
-      );
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Semantics(
-          label: '노선 그래프: ${stations.map((s) => s.name).join(', ')}',
-          child: CustomPaint(size: Size(width, height), painter: painter),
-        ),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        final width = (stations.length * minSlotWidth).clamp(c.maxWidth, double.infinity);
+        final painter = _LineGraphPainter(
+          stations: stations,
+          selected: selected,
+          trains: trains,
+          upperLabel: upperLabel,
+          lowerLabel: lowerLabel,
+          line: cs.primary,
+          text: cs.onSurface,
+          muted: cs.outline,
+          arriving: cs.primary,
+          departed: cs.outlineVariant,
+          onTrain: cs.onPrimary,
+          surface: cs.surface,
+        );
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Semantics(
+            label: '노선 그래프: ${stations.map((s) => s.name).join(', ')}',
+            child: CustomPaint(size: Size(width, height), painter: painter),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -154,15 +149,15 @@ class _LineGraphPainter extends CustomPainter {
       for (final y in [upperY, lowerY]) {
         canvas.drawCircle(Offset(x, y), r, Paint()..color = surface);
         canvas.drawCircle(
-            Offset(x, y),
-            r,
-            Paint()
-              ..color = line
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = isSel ? 3 : 2);
+          Offset(x, y),
+          r,
+          Paint()
+            ..color = line
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isSel ? 3 : 2,
+        );
       }
-      _label(canvas, s.name, Offset(x, (upperY + lowerY) / 2 - 8), isSel ? text : muted, isSel ? 14 : 12,
-          bold: isSel);
+      _label(canvas, s.name, Offset(x, (upperY + lowerY) / 2 - 8), isSel ? text : muted, isSel ? 14 : 12, bold: isSel);
     }
 
     // 열차: 위 선은 선 위쪽, 아래 선은 선 아래쪽에 번호표
@@ -183,14 +178,22 @@ class _LineGraphPainter extends CustomPainter {
   }
 
   TextPainter _layout(String s, double size, Color color, {bool bold = false}) => TextPainter(
-        text: TextSpan(
-            text: s,
-            style: TextStyle(fontSize: size, color: color, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-        textDirection: TextDirection.ltr,
-      )..layout();
+    text: TextSpan(
+      text: s,
+      style: TextStyle(fontSize: size, color: color, fontWeight: bold ? FontWeight.bold : FontWeight.normal),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
-  void _label(Canvas canvas, String s, Offset at, Color color, double size,
-      {bool bold = false, TextAlign align = TextAlign.center}) {
+  void _label(
+    Canvas canvas,
+    String s,
+    Offset at,
+    Color color,
+    double size, {
+    bool bold = false,
+    TextAlign align = TextAlign.center,
+  }) {
     final tp = _layout(s, size, color, bold: bold);
     final dx = align == TextAlign.left ? at.dx - 8 : at.dx - tp.width / 2;
     tp.paint(canvas, Offset(dx, at.dy));

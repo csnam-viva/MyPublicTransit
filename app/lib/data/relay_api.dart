@@ -5,12 +5,15 @@ import '../models/transit.dart';
 /// 중계 서버 호출. 공공 API 인증키는 서버에만 있고 앱에는 없습니다.
 class RelayApi {
   RelayApi(String baseUrl, {Dio? dio})
-      : _dio = dio ??
-            Dio(BaseOptions(
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 5),
               receiveTimeout: const Duration(seconds: 15),
-            ));
+            ),
+          );
 
   final Dio _dio;
 
@@ -59,8 +62,7 @@ class RelayException implements Exception {
     final status = e.response?.statusCode;
     return switch (e.type) {
       DioExceptionType.connectionTimeout ||
-      DioExceptionType.connectionError =>
-        RelayException('중계 서버에 연결하지 못했어요. 설정의 서버 주소와 서버 실행 여부를 확인하세요.'),
+      DioExceptionType.connectionError => RelayException('중계 서버에 연결하지 못했어요. 설정의 서버 주소와 서버 실행 여부를 확인하세요.'),
       DioExceptionType.receiveTimeout => RelayException('서버 응답이 늦어요. 잠시 뒤 다시 시도합니다.'),
       _ when status == 502 => RelayException('공공 API 오류: ${detail ?? '알 수 없음'}'),
       _ when status == 504 => RelayException('공공 API 응답이 늦어요.'),

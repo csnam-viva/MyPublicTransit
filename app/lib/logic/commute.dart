@@ -29,7 +29,11 @@ List<String> filterDirections(Iterable<String> directions, DirectionFilter f) {
 }
 
 int _directionOrder(String a, String b) => _rank(a).compareTo(_rank(b));
-int _rank(String d) => switch (d) { '내선' || '상행' => 0, '외선' || '하행' => 1, _ => 2 };
+int _rank(String d) => switch (d) {
+  '내선' || '상행' => 0,
+  '외선' || '하행' => 1,
+  _ => 2,
+};
 
 /// 지금 나가면 탈 수 있는 첫 열차: 도착까지 남은 시간이 걷는 시간 이상인 열차 중 가장 빠른 것
 SubwayArrival? catchableTrain(Iterable<SubwayArrival> trains, int walkMinutes) {

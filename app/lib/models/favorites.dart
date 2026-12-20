@@ -7,11 +7,14 @@ sealed class FavoriteItem {
   const FavoriteItem();
   Map<String, dynamic> toJson();
 
+  /// 같은 역·정류장인지 가리는 값 (그룹 사이에서 같은 항목 찾기)
+  String get key;
+
   static FavoriteItem? fromJson(Map<String, dynamic> j) => switch (j['type']) {
-        'subway' => SubwayFavorite.fromJson(j),
-        'bus' => BusFavorite.fromJson(j),
-        _ => null,
-      };
+    'subway' => SubwayFavorite.fromJson(j),
+    'bus' => BusFavorite.fromJson(j),
+    _ => null,
+  };
 }
 
 class SubwayFavorite extends FavoriteItem {
@@ -27,13 +30,16 @@ class SubwayFavorite extends FavoriteItem {
   final DirectionFilter directions;
 
   @override
+  String get key => 'subway|$station|$line';
+
+  @override
   Map<String, dynamic> toJson() => {'type': 'subway', 'station': station, 'line': line, 'directions': directions.name};
 
   factory SubwayFavorite.fromJson(Map<String, dynamic> j) => SubwayFavorite(
-        station: j['station'] as String? ?? '',
-        line: j['line'] as String? ?? '',
-        directions: DirectionFilter.values.asNameMap()[j['directions']] ?? DirectionFilter.both,
-      );
+    station: j['station'] as String? ?? '',
+    line: j['line'] as String? ?? '',
+    directions: DirectionFilter.values.asNameMap()[j['directions']] ?? DirectionFilter.both,
+  );
 
   /// 사용자가 "강남역"이라고 적어도 API 이름 "강남"으로 바꿉니다.
   static String normalizeStation(String input) {
@@ -56,15 +62,23 @@ class BusFavorite extends FavoriteItem {
   final List<String> routes;
 
   @override
-  Map<String, dynamic> toJson() =>
-      {'type': 'bus', 'region': region, 'stationId': stationId, 'name': name, 'routes': routes};
+  String get key => '$region|$stationId';
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'bus',
+    'region': region,
+    'stationId': stationId,
+    'name': name,
+    'routes': routes,
+  };
 
   factory BusFavorite.fromJson(Map<String, dynamic> j) => BusFavorite(
-        region: j['region'] as String? ?? 'seoul',
-        stationId: j['stationId'] as String? ?? '',
-        name: j['name'] as String? ?? '',
-        routes: (j['routes'] as List?)?.map((e) => e.toString()).toList() ?? const [],
-      );
+    region: j['region'] as String? ?? 'seoul',
+    stationId: j['stationId'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    routes: (j['routes'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+  );
 
   /// 표지판 번호 "22-009"를 "22009"로
   static String normalizeId(String input) => input.replaceAll(RegExp(r'[^0-9]'), '');
@@ -81,25 +95,31 @@ class FavoriteGroup {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'items': items.map((e) => e.toJson()).toList()};
 
   factory FavoriteGroup.fromJson(Map<String, dynamic> j) => FavoriteGroup(
-        id: j['id'] as String? ?? '',
-        name: j['name'] as String? ?? '',
-        items: (j['items'] as List? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(FavoriteItem.fromJson)
-            .whereType<FavoriteItem>()
-            .toList(),
-      );
+    id: j['id'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    items: (j['items'] as List? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(FavoriteItem.fromJson)
+        .whereType<FavoriteItem>()
+        .toList(),
+  );
 
   /// 처음 설치했을 때 보이는 예시 (설정에서 바꿀 수 있음)
   static List<FavoriteGroup> defaults() => const [
-        FavoriteGroup(id: 'commute', name: '출근', items: [
-          SubwayFavorite(station: '강남', line: '2호선'),
-          BusFavorite(region: 'seoul', stationId: '22009', name: '강남역.신분당선', routes: ['146', '341', 'M4403']),
-        ]),
-        FavoriteGroup(id: 'return', name: '퇴근', items: [
-          SubwayFavorite(station: '역삼', line: '2호선'),
-        ]),
-      ];
+    FavoriteGroup(
+      id: 'commute',
+      name: '출근',
+      items: [
+        SubwayFavorite(station: '강남', line: '2호선'),
+        BusFavorite(region: 'seoul', stationId: '22009', name: '강남역.신분당선', routes: ['146', '341', 'M4403']),
+      ],
+    ),
+    FavoriteGroup(
+      id: 'return',
+      name: '퇴근',
+      items: [SubwayFavorite(station: '역삼', line: '2호선')],
+    ),
+  ];
 }
 
 class AppSettings {
@@ -130,18 +150,18 @@ class AppSettings {
       );
 
   Map<String, dynamic> toJson() => {
-        'serverUrl': serverUrl,
-        'range': range,
-        'refreshSeconds': refreshSeconds,
-        'walkMinutes': walkMinutes,
-        'returnFromHour': returnFromHour,
-      };
+    'serverUrl': serverUrl,
+    'range': range,
+    'refreshSeconds': refreshSeconds,
+    'walkMinutes': walkMinutes,
+    'returnFromHour': returnFromHour,
+  };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-        serverUrl: j['serverUrl'] as String? ?? defaultServerUrl,
-        range: j['range'] as int? ?? 3,
-        refreshSeconds: j['refreshSeconds'] as int? ?? 30,
-        walkMinutes: j['walkMinutes'] as int? ?? 5,
-        returnFromHour: j['returnFromHour'] as int? ?? 14,
-      );
+    serverUrl: j['serverUrl'] as String? ?? defaultServerUrl,
+    range: j['range'] as int? ?? 3,
+    refreshSeconds: j['refreshSeconds'] as int? ?? 30,
+    walkMinutes: j['walkMinutes'] as int? ?? 5,
+    returnFromHour: j['returnFromHour'] as int? ?? 14,
+  );
 }
