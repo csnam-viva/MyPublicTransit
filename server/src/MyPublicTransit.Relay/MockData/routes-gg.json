@@ -1,0 +1,22 @@
+{
+  "response": {
+    "comMsgHeader": "",
+    "msgHeader": {
+      "queryTime": "{{NOW}}",
+      "resultCode": 0,
+      "resultMessage": "정상적으로 처리되었습니다. (예시 응답)"
+    },
+    "msgBody": {
+      "busRouteList": [
+        {
+          "routeId": 200000196,
+          "routeName": "M4403",
+          "routeTypeName": "광역급행형시내버스",
+          "regionName": "용인",
+          "startStationName": "예시기점",
+          "endStationName": "강남역"
+        }
+      ]
+    }
+  }
+}

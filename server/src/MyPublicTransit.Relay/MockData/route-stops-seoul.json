@@ -1,0 +1,50 @@
+{
+  "comMsgHeader": {
+    "errMsg": null
+  },
+  "msgHeader": {
+    "headerMsg": "정상적으로 처리되었습니다. (예시 응답)",
+    "headerCd": "0",
+    "itemCount": 4
+  },
+  "msgBody": {
+    "itemList": [
+      {
+        "seq": "40",
+        "arsId": "22010",
+        "stationNm": "신논현역",
+        "gpsX": "127.0250",
+        "gpsY": "37.5045",
+        "direction": "강남역",
+        "transYn": "N"
+      },
+      {
+        "seq": "41",
+        "arsId": "22009",
+        "stationNm": "강남역.신분당선",
+        "gpsX": "127.0276",
+        "gpsY": "37.4979",
+        "direction": "강남역",
+        "transYn": "Y"
+      },
+      {
+        "seq": "42",
+        "arsId": "22008",
+        "stationNm": "강남역",
+        "gpsX": "127.0281",
+        "gpsY": "37.4985",
+        "direction": "상계주공7단지",
+        "transYn": "N"
+      },
+      {
+        "seq": "43",
+        "arsId": "22011",
+        "stationNm": "논현역",
+        "gpsX": "127.0215",
+        "gpsY": "37.5110",
+        "direction": "상계주공7단지",
+        "transYn": "N"
+      }
+    ]
+  }
+}

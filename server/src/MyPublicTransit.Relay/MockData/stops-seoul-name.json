@@ -1,0 +1,41 @@
+{
+  "comMsgHeader": {
+    "errMsg": null
+  },
+  "msgHeader": {
+    "headerMsg": "정상적으로 처리되었습니다. (예시 응답)",
+    "headerCd": "0",
+    "itemCount": 3
+  },
+  "msgBody": {
+    "itemList": [
+      {
+        "arsId": "22009",
+        "posX": "",
+        "posY": "",
+        "stId": "121000012",
+        "stNm": "강남역.신분당선",
+        "tmX": "127.0276",
+        "tmY": "37.4979"
+      },
+      {
+        "arsId": "22008",
+        "posX": "",
+        "posY": "",
+        "stId": "121000011",
+        "stNm": "강남역",
+        "tmX": "127.0281",
+        "tmY": "37.4985"
+      },
+      {
+        "arsId": "22297",
+        "posX": "",
+        "posY": "",
+        "stId": "121000214",
+        "stNm": "강남역12번출구",
+        "tmX": "127.0262",
+        "tmY": "37.4990"
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-# 중계 서버 (1단계, 2단계에서 가까운 정류장 추가)
+# 중계 서버 (1단계, 이후 가까운 정류장·정류장 찾기 추가)
 
 앱이 공공 API를 직접 부르지 않도록 사이에 두는 ASP.NET Core Minimal API 서버입니다.
 인증키를 서버에만 두고, 같은 요청은 30초 동안 캐시해서 하루 호출 한도를 아끼고,
@@ -61,12 +61,27 @@ Windows 방화벽이 물으면 "개인 네트워크"만 허용하세요. 앱 설
 | `GET /api/bus/{정류소번호}?routes=146,341` | 서울 정류장 버스 도착. `routes`로 내 버스만 | 서울 정류소정보조회 getStationByUid (정류소 고유번호, 예: 22009) |
 | `GET /api/bus/{정류소ID}?region=gyeonggi` | 경기 정류장 버스 도착, 남은 좌석·혼잡도 | 경기도 버스도착정보 v2 getBusArrivalListv2 |
 | `GET /api/bus/nearby?lat=&lng=&radius=300` | 가까운 서울 버스 정류장(거리순). 위치는 서버에서 소수점 셋째 자리(약 100m)로 줄여 캐시 키로 씁니다. 반경 100~1000m | 서울 정류소정보조회 getStationByPos |
+| `GET /api/bus/stops/nearby?lat=&lng=&radius=500` | 앱의 지도 화면용 주변 정류장 (서울+경기, 거리순, 최대 40곳). 위치는 약 100m 단위로 줄여 10분 캐시 | 서울 getStationByPos + 경기 정류소 조회 getBusStationAroundListv2 |
+| `GET /api/bus/stops/search?q=강남역` | 정류장 이름, 또는 서울 표지판 번호 5자리로 찾기 (하루 캐시) | 서울 getStationByName (번호는 getStationByUid) + 경기 getBusStationListv2 |
+| `GET /api/bus/routes/search?q=146&lat=&lng=` | 버스 번호로 노선 찾기(지역별 최대 5개). 위치를 주면 방면별로 가장 가까운 정류장 (하루 캐시) | 서울 노선정보조회 getBusRouteList·getStaionByRoute + 경기 노선 조회 getBusRouteListv2·getBusRouteStationListv2 |
 | `GET /health` | 서버 상태와 실제(live)/예시(mock) 여부 | 없음 |
 
 - 응답의 `source`가 `mock`이면 예시 응답입니다.
 - `fetchedAt`은 공공 API에서 받아온 시각입니다. 캐시된 응답이면 그 시각이 그대로 옵니다.
 - `secondsToArrival`은 데이터 생성 시각(`recptnDt`) 이후 지난 시간을 요청 때마다 다시 빼서 줍니다. 캐시된 응답이어도 시간이 맞게 줄어듭니다.
 - 공공 API 오류는 502, 응답 지연은 504, 잘못된 요청은 400으로 돌려줍니다.
+- 정류장 찾기 3개는 서울·경기 중 한쪽만 실패하면 나머지를 돌려주고 `warnings`에 이유를 넣습니다 (예: 경기 API 활용신청 전). 앱은 이 문장을 화면에 보여 줍니다.
+
+### 정류장 찾기에 필요한 활용신청
+
+같은 공공데이터포털 인증키 하나로 부르지만, 서비스마다 따로 활용신청해야 합니다.
+
+| 서비스 | 쓰는 곳 | 활용신청 |
+| --- | --- | --- |
+| 서울특별시_정류소정보조회 | 서울 주변·이름 검색 (버스 도착에도 씀) | 1단계에서 이미 신청 |
+| 서울특별시_노선정보조회 | 버스 번호 검색(서울) | [신청](https://www.data.go.kr/data/15000193/openapi.do) |
+| 경기도_정류소 조회 | 경기 주변·이름 검색 | [신청](https://www.data.go.kr/data/15080666/openapi.do) |
+| 경기도_노선 조회 | 버스 번호 검색(경기) | 공공데이터포털에서 "경기도_노선 조회" 검색 |
 
 ## 인증키 받기
 
@@ -174,6 +189,7 @@ dotnet user-secrets list
 - http://localhost:5080/debug/raw/bus/22009
 - http://localhost:5080/debug/raw/bus/200000150?region=gyeonggi
 - http://localhost:5080/debug/raw/bus/nearby?lat=37.498&lng=127.028
+- 정류장 찾기 원본: http://localhost:5080/debug/raw/stops/{종류} — 종류는 `seoul-pos`, `seoul-name?q=강남역`, `seoul-routes?q=146`, `seoul-route-stops?q=노선ID`, `gg-around`, `gg-name?q=수원역`, `gg-routes?q=M4403`, `gg-route-stops?q=노선ID` (위치는 `lat`, `lng`)
 
 ### 4. 원본 응답에서 확인할 항목
 
@@ -189,6 +205,8 @@ dotnet user-secrets list
 | 서울 버스 항목 이름 | `arrmsg1`, `busType1`, `isLast1`, `plainNo1`이 있는지 | `BusParser.ParseSeoul` |
 | 서울 버스 혼잡도 | `congestion1`이 있는지, 없으면 `rerdie_Div1`/`reride_Num1`인지, 값 범위(3~6) | `BusParser.SeoulCongestion` |
 | 가까운 정류장 좌표 | `/debug/raw/bus/nearby` 원본에 강남역 근처 정류장이 나오는지. 안 나오면 `tmX`·`tmY`가 위경도(WGS84)가 아닌 것 | `LiveBusSource.GetSeoulNearbyRawAsync`, `BusParser.ParseSeoulNearby` |
+| 정류장 찾기 항목 이름 | 서울 `getStationByName`의 `tmX`·`tmY`가 위경도인지, `getStaionByRoute`의 `direction`·`gpsX`·`gpsY`, 경기 `busStationAroundList`·`busStationList`의 `stationId`·`mobileNo`·`x`·`y`·`regionName`, 노선 `busRouteList`·`busRouteStationList`의 `turnYn` | `Parsing/StopParser.cs` |
+| 경기 노선의 서울 정류장 | 경기 노선 정류장 중 서울 정류장의 `stationId`가 1로 시작하는 9자리이고 `mobileNo`가 서울 표지판 번호(22-009)인지. 그러면 서울 정류장으로 바꿔 서울 도착 정보로 봅니다 | `StopParser.AsSeoulIfSeoulStop` |
 | 경기 버스 항목 이름 | `routeName`, `predictTime1`, `locationNo1`, `crowded1`, `remainSeatCnt1`, `predictTimeSec1`, `routeDestName`이 있는지 | `BusParser.ParseGyeonggi` |
 
 ### 5. 자주 나는 오류

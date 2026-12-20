@@ -1,0 +1,30 @@
+{
+  "comMsgHeader": {
+    "errMsg": null
+  },
+  "msgHeader": {
+    "headerMsg": "정상적으로 처리되었습니다. (예시 응답)",
+    "headerCd": "0",
+    "itemCount": 2
+  },
+  "msgBody": {
+    "itemList": [
+      {
+        "busRouteId": "100100022",
+        "busRouteNm": "146",
+        "routeType": "3",
+        "stStationNm": "상계주공7단지",
+        "edStationNm": "강남역",
+        "corpNm": "예시"
+      },
+      {
+        "busRouteId": "100100501",
+        "busRouteNm": "146-1",
+        "routeType": "4",
+        "stStationNm": "예시기점",
+        "edStationNm": "예시종점",
+        "corpNm": "예시"
+      }
+    ]
+  }
+}

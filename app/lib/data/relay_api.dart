@@ -37,6 +37,28 @@ class RelayApi {
     return stops is List ? stops.whereType<Map<String, dynamic>>().map(NearbyStop.fromJson).toList() : [];
   }
 
+  /// 주변 정류장 (서울·경기). 위치는 소수점 셋째 자리(약 100m)로 줄여서 보냅니다.
+  Future<StopsResult> stopsNearby(double lat, double lng, {int radius = 500}) async => StopsResult.fromJson(
+    await _get('/api/bus/stops/nearby', {
+      'lat': lat.toStringAsFixed(3),
+      'lng': lng.toStringAsFixed(3),
+      'radius': radius,
+    }),
+  );
+
+  /// 정류장 이름 또는 서울 표지판 번호 5자리
+  Future<StopsResult> searchStops(String query) async =>
+      StopsResult.fromJson(await _get('/api/bus/stops/search', {'q': query}));
+
+  /// 버스 번호로 노선 찾기. 위치를 주면 방면별로 가장 가까운 정류장이 붙습니다.
+  Future<RouteSearchResult> searchRoutes(String number, {double? lat, double? lng}) async => RouteSearchResult.fromJson(
+    await _get('/api/bus/routes/search', {
+      'q': number,
+      if (lat != null && lng != null) 'lat': lat.toStringAsFixed(3),
+      if (lat != null && lng != null) 'lng': lng.toStringAsFixed(3),
+    }),
+  );
+
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async {
     try {
       final res = await _dio.get<Map<String, dynamic>>(path, queryParameters: query);

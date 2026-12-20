@@ -82,9 +82,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onPressed: () => addBusFlow(context, ref, initialGroups: {group.id}),
                 ),
                 FilledButton.tonalIcon(
-                  icon: const Icon(Icons.my_location),
-                  label: const Text('가까운 정류장 찾기'),
-                  onPressed: () => addNearbyBusFlow(context, ref, initialGroups: {group.id}),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('정류장 찾기 (지도)'),
+                  onPressed: () => findBusStopFlow(context, initialGroups: {group.id}),
                 ),
               ],
             ),

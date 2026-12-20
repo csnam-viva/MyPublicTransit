@@ -93,19 +93,28 @@ void main() {
     expect(find.text('선릉역 · 2호선'), findsOneWidget);
   });
 
-  testWidgets('설정: 가까운 정류장 찾기는 위치를 줄여 보내고 고른 정류장을 채운다', (tester) async {
+  testWidgets('설정: 정류장 찾기(지도)에서 고른 정류장을 지금 그룹에 넣는다', (tester) async {
+    // 휴대폰 크기 화면 (지도 아래 목록이 다 보이게)
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
     final api = await pumpApp(tester);
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('가까운 정류장 찾기'));
+    await tester.tap(find.text('정류장 찾기 (지도)'));
     await tester.pumpAndSettle();
-    expect(api.nearbyCalls, 1);
-    expect(find.text('정류장 22008 · 140m'), findsOneWidget);
+    // 위치는 소수점 셋째 자리로 줄여서 보냄
+    expect(api.stopsNearbyCalls, 1);
+    expect(api.lastStopsNearby, (lat: '37.498', lng: '127.028'));
+    expect(find.text('경기: 예시 안내'), findsOneWidget);
 
-    await tester.tap(find.text('강남역'));
+    await tester.tap(find.text('경기 예시 정류장'));
     await tester.pumpAndSettle();
-    expect(find.text('버스 정류장 추가'), findsWidgets);
-    expect(find.widgetWithText(TextField, '22008'), findsOneWidget);
+    expect(find.text('경기 정류장 47-125'), findsOneWidget);
+    await tester.tap(find.text('즐겨찾기에 추가'));
+    await tester.pumpAndSettle();
+    expect(find.text('경기 예시 정류장'), findsOneWidget); // 설정의 즐겨찾기 목록
+    expect(find.textContaining('경기 228000710'), findsOneWidget);
   });
 }

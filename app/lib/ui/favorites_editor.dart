@@ -101,9 +101,9 @@ class FavoritesEditor extends ConsumerWidget {
                   onPressed: () => addBusFlow(context, ref, initialGroups: {active.id}),
                 ),
                 FilledButton.tonalIcon(
-                  icon: const Icon(Icons.my_location),
-                  label: const Text('가까운 정류장 찾기'),
-                  onPressed: () => addNearbyBusFlow(context, ref, initialGroups: {active.id}),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('정류장 찾기 (지도)'),
+                  onPressed: () => findBusStopFlow(context, initialGroups: {active.id}),
                 ),
               ],
             ],

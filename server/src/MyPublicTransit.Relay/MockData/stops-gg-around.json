@@ -1,0 +1,34 @@
+{
+  "response": {
+    "comMsgHeader": "",
+    "msgHeader": {
+      "queryTime": "{{NOW}}",
+      "resultCode": 0,
+      "resultMessage": "정상적으로 처리되었습니다. (예시 응답)"
+    },
+    "msgBody": {
+      "busStationAroundList": [
+        {
+          "stationId": 233001450,
+          "stationName": "신논현역.주류성",
+          "mobileNo": "23-284",
+          "x": 127.0253,
+          "y": 37.504,
+          "distance": 420,
+          "regionName": "서울",
+          "centerYn": "N"
+        },
+        {
+          "stationId": 228000710,
+          "stationName": "강남역(예시 경기 정류장)",
+          "mobileNo": "47-125",
+          "x": 127.029,
+          "y": 37.4968,
+          "distance": 180,
+          "regionName": "성남",
+          "centerYn": "N"
+        }
+      ]
+    }
+  }
+}

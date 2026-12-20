@@ -1,0 +1,50 @@
+{
+  "response": {
+    "comMsgHeader": "",
+    "msgHeader": {
+      "queryTime": "{{NOW}}",
+      "resultCode": 0,
+      "resultMessage": "정상적으로 처리되었습니다. (예시 응답)"
+    },
+    "msgBody": {
+      "busRouteStationList": [
+        {
+          "stationId": 228000100,
+          "stationName": "예시기점",
+          "mobileNo": "57-100",
+          "x": 127.1,
+          "y": 37.3,
+          "stationSeq": 1,
+          "turnYn": "N"
+        },
+        {
+          "stationId": 121000012,
+          "stationName": "강남역.신분당선",
+          "mobileNo": "22-009",
+          "x": 127.0276,
+          "y": 37.4979,
+          "stationSeq": 10,
+          "turnYn": "Y"
+        },
+        {
+          "stationId": 121000011,
+          "stationName": "강남역",
+          "mobileNo": "22-008",
+          "x": 127.0281,
+          "y": 37.4985,
+          "stationSeq": 11,
+          "turnYn": "N"
+        },
+        {
+          "stationId": 228000101,
+          "stationName": "예시기점 앞",
+          "mobileNo": "57-101",
+          "x": 127.1,
+          "y": 37.301,
+          "stationSeq": 20,
+          "turnYn": "N"
+        }
+      ]
+    }
+  }
+}

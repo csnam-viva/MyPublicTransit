@@ -5,7 +5,7 @@ import '../data/line_stations.dart';
 import '../models/favorites.dart';
 import '../models/transit.dart';
 import '../state/providers.dart';
-import 'common.dart';
+import 'stop_finder_screen.dart';
 
 /// 추가 창에서 고른 항목과 넣을 그룹
 typedef AddedFavorite = ({FavoriteItem item, Set<String> groupIds});
@@ -42,15 +42,13 @@ Future<bool> addBusFlow(
   return true;
 }
 
-/// 가까운 정류장 목록에서 고른 뒤 추가 창을 엽니다.
-Future<bool> addNearbyBusFlow(BuildContext context, WidgetRef ref, {required Set<String> initialGroups}) async {
-  final stop = await showModalBottomSheet<NearbyStop>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => const NearbyStopsSheet(),
+/// 정류장 찾기 화면(지도·버스 번호·이름 검색)을 엽니다. 고르면 즐겨찾기에 들어갑니다.
+Future<bool> findBusStopFlow(BuildContext context, {required Set<String> initialGroups}) async {
+  final added = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(builder: (_) => StopFinderScreen(initialGroups: initialGroups)),
   );
-  if (stop == null || !context.mounted) return false;
-  return addBusFlow(context, ref, initialGroups: initialGroups, from: stop);
+  return added == true;
 }
 
 /// 넣을 그룹 고르기 (출근·퇴근)
@@ -257,73 +255,5 @@ class _AddBusDialogState extends State<AddBusDialog> {
         child: const Text('추가'),
       ),
     ],
-  );
-}
-
-/// 가까운 서울 버스 정류장 (위치는 약 100m 단위로 줄여서 서버에 보냄)
-class NearbyStopsSheet extends ConsumerStatefulWidget {
-  const NearbyStopsSheet({super.key});
-
-  @override
-  ConsumerState<NearbyStopsSheet> createState() => _NearbyStopsSheetState();
-}
-
-class _NearbyStopsSheetState extends ConsumerState<NearbyStopsSheet> {
-  late Future<List<NearbyStop>> future = _load();
-
-  Future<List<NearbyStop>> _load() async {
-    final loc = await ref.read(locationReaderProvider)();
-    return ref.read(apiProvider).nearbyStops(loc.lat, loc.lng);
-  }
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('가까운 버스 정류장 (서울, 300m 안)', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          FutureBuilder<List<NearbyStop>>(
-            future: future,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snap.hasError) {
-                return Column(
-                  children: [
-                    ErrorText(snap.error.toString()),
-                    TextButton(onPressed: () => setState(() => future = _load()), child: const Text('다시 찾기')),
-                  ],
-                );
-              }
-              final stops = snap.requireData;
-              if (stops.isEmpty) return const Text('300m 안에 정류장이 없어요.');
-              return ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final s in stops)
-                      ListTile(
-                        leading: const Icon(Icons.directions_bus),
-                        title: Text(s.name),
-                        subtitle: Text('정류장 ${s.arsId}${s.distanceMeters != null ? ' · ${s.distanceMeters}m' : ''}'),
-                        onTap: () => Navigator.pop(context, s),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    ),
   );
 }

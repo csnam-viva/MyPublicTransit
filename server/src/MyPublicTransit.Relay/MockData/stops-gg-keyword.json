@@ -1,0 +1,23 @@
+{
+  "response": {
+    "comMsgHeader": "",
+    "msgHeader": {
+      "queryTime": "{{NOW}}",
+      "resultCode": 0,
+      "resultMessage": "정상적으로 처리되었습니다. (예시 응답)"
+    },
+    "msgBody": {
+      "busStationList": [
+        {
+          "stationId": 200000078,
+          "stationName": "수원역",
+          "mobileNo": "02-158",
+          "x": 127.0003,
+          "y": 37.2664,
+          "regionName": "수원",
+          "centerYn": "N"
+        }
+      ]
+    }
+  }
+}

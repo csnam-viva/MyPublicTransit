@@ -77,3 +77,35 @@ public sealed record NearbyStop(
     int? DistanceMeters,
     double? Latitude,
     double? Longitude);
+
+// ── 정류장 찾기 (지도·검색) ───────────────────────────────
+
+/// <summary>정류장 하나. 서울은 Id가 정류소 고유번호(arsId, 5자리), 경기는 정류소 ID입니다. 둘 다 버스 도착 조회에 그대로 씁니다.</summary>
+public sealed record BusStop(
+    string Region,              // "seoul" 또는 "gyeonggi"
+    string Id,
+    string Name,
+    string? Number,             // 표지판 번호 (서울 arsId, 경기 mobileNo)
+    double? Latitude,
+    double? Longitude,
+    int? DistanceMeters,        // 요청한 위치에서의 거리 (위치를 줬을 때만)
+    string? Direction);         // 노선 검색에서 이 정류장의 방면
+
+public sealed record StopsResponse(
+    string Source,
+    IReadOnlyList<BusStop> Stops,
+    IReadOnlyList<string> Warnings);   // 한쪽 지역만 실패했을 때의 안내 (예: 경기 API 활용신청 전)
+
+public sealed record RouteMatch(
+    string Region,
+    string RouteId,
+    string RouteName,
+    string? RouteType,
+    string? Start,
+    string? End,
+    IReadOnlyList<BusStop> NearestStops);   // 방면별로 요청 위치에서 가장 가까운 정류장
+
+public sealed record RouteSearchResponse(
+    string Source,
+    IReadOnlyList<RouteMatch> Routes,
+    IReadOnlyList<string> Warnings);

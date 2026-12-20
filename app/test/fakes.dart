@@ -124,6 +124,101 @@ class FakeApi extends RelayApi {
     });
   }
 
+  int stopsNearbyCalls = 0;
+  ({String lat, String lng})? lastStopsNearby;
+
+  @override
+  Future<StopsResult> stopsNearby(double lat, double lng, {int radius = 500}) async {
+    stopsNearbyCalls++;
+    lastStopsNearby = (lat: lat.toStringAsFixed(3), lng: lng.toStringAsFixed(3));
+    return StopsResult.fromJson({
+      'source': 'mock',
+      'stops': [
+        {
+          'region': 'seoul',
+          'id': '22008',
+          'name': '강남역',
+          'number': '22008',
+          'latitude': 37.4985,
+          'longitude': 127.0281,
+          'distanceMeters': 56,
+        },
+        {
+          'region': 'seoul',
+          'id': '22009',
+          'name': '강남역.신분당선',
+          'number': '22009',
+          'latitude': 37.4979,
+          'longitude': 127.0276,
+          'distanceMeters': 37,
+        },
+        {
+          'region': 'gyeonggi',
+          'id': '228000710',
+          'name': '경기 예시 정류장',
+          'number': '47-125',
+          'latitude': 37.4968,
+          'longitude': 127.0290,
+          'distanceMeters': 160,
+        },
+      ],
+      'warnings': ['경기: 예시 안내'],
+    });
+  }
+
+  @override
+  Future<StopsResult> searchStops(String query) async => StopsResult.fromJson({
+    'source': 'mock',
+    'stops': [
+      {
+        'region': 'seoul',
+        'id': '22297',
+        'name': '강남역12번출구',
+        'number': '22297',
+        'latitude': 37.4990,
+        'longitude': 127.0262,
+      },
+    ],
+    'warnings': [],
+  });
+
+  @override
+  Future<RouteSearchResult> searchRoutes(String number, {double? lat, double? lng}) async =>
+      RouteSearchResult.fromJson({
+        'source': 'mock',
+        'routes': [
+          {
+            'region': 'seoul',
+            'routeId': '100100022',
+            'routeName': number,
+            'routeType': '간선',
+            'start': '상계주공7단지',
+            'end': '강남역',
+            'nearestStops': [
+              {
+                'region': 'seoul',
+                'id': '22009',
+                'name': '강남역.신분당선',
+                'number': '22009',
+                'latitude': 37.4979,
+                'longitude': 127.0276,
+                'direction': '강남역',
+              },
+              {
+                'region': 'seoul',
+                'id': '22008',
+                'name': '강남역',
+                'number': '22008',
+                'latitude': 37.4985,
+                'longitude': 127.0281,
+                'direction': '상계주공7단지',
+              },
+            ],
+          },
+        ],
+        'warnings': [],
+      });
+
   @override
   Future<List<NearbyStop>> nearbyStops(double lat, double lng, {int radius = 300}) async {
     nearbyCalls++;
@@ -159,6 +254,7 @@ Future<List> testOverrides(
   DateTime? now,
   Map<String, Object> prefs = const {},
   FakeScheduler? scheduler,
+  Future<({double lat, double lng})> Function()? location,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
@@ -168,8 +264,9 @@ Future<List> testOverrides(
     apiProvider.overrideWithValue(api),
     clockProvider.overrideWithValue(() => clock),
     tickProvider.overrideWith((ref) => const Stream<int>.empty()),
-    locationReaderProvider.overrideWithValue(() async => (lat: 37.49794, lng: 127.02762)),
+    locationReaderProvider.overrideWithValue(location ?? () async => (lat: 37.49794, lng: 127.02762)),
     alertSchedulerProvider.overrideWithValue(scheduler ?? FakeScheduler()),
     widgetRefresherProvider.overrideWithValue(() async {}),
+    mapTilesProvider.overrideWithValue(false),
   ];
 }

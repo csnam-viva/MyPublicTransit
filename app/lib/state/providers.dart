@@ -306,3 +306,6 @@ final widgetRefresherProvider = Provider<Future<void> Function()>((ref) {
     }
   };
 });
+
+/// 지도 바탕(OpenStreetMap 타일)을 그릴지. 테스트에서는 인터넷을 쓰지 않도록 끕니다.
+final mapTilesProvider = Provider<bool>((ref) => true);

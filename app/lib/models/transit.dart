@@ -208,3 +208,103 @@ class NearbyStop {
   factory NearbyStop.fromJson(Map<String, dynamic> j) =>
       NearbyStop(arsId: _str(j['arsId']), name: _str(j['name']), distanceMeters: _int(j['distanceMeters']));
 }
+
+// ── 정류장 찾기 (지도·검색) ──
+
+double? _double(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+List<String> _strings(Object? v) => v is List ? v.map((e) => e.toString()).toList() : const [];
+
+/// 찾은 정류장. 서울은 id가 정류소 고유번호(5자리), 경기는 정류소 ID입니다.
+class BusStop {
+  const BusStop({
+    required this.region,
+    required this.id,
+    required this.name,
+    this.number,
+    this.latitude,
+    this.longitude,
+    this.distanceMeters,
+    this.direction,
+  });
+
+  final String region; // "seoul" 또는 "gyeonggi"
+  final String id;
+  final String name;
+  final String? number; // 표지판 번호
+  final double? latitude;
+  final double? longitude;
+  final int? distanceMeters; // 서버가 (줄인 좌표로) 잰 거리
+  final String? direction; // 노선 검색에서의 방면
+
+  bool get hasPosition => latitude != null && longitude != null;
+  String get regionName => region == 'gyeonggi' ? '경기' : '서울';
+  String get key => '$region|$id';
+
+  factory BusStop.fromJson(Map<String, dynamic> j) => BusStop(
+    region: _str(j['region']).isEmpty ? 'seoul' : _str(j['region']),
+    id: _str(j['id']),
+    name: _str(j['name']),
+    number: j['number'] as String?,
+    latitude: _double(j['latitude']),
+    longitude: _double(j['longitude']),
+    distanceMeters: _int(j['distanceMeters']),
+    direction: j['direction'] as String?,
+  );
+}
+
+class StopsResult {
+  const StopsResult({required this.source, required this.stops, this.warnings = const []});
+  final String source;
+  final List<BusStop> stops;
+
+  /// 한쪽 지역만 실패했을 때의 안내 (예: 경기 API 활용신청 전)
+  final List<String> warnings;
+
+  factory StopsResult.fromJson(Map<String, dynamic> j) => StopsResult(
+    source: _str(j['source']),
+    stops: _list(j['stops']).map(BusStop.fromJson).where((s) => s.id.isNotEmpty).toList(),
+    warnings: _strings(j['warnings']),
+  );
+}
+
+class RouteMatch {
+  const RouteMatch({
+    required this.region,
+    required this.routeId,
+    required this.routeName,
+    this.routeType,
+    this.start,
+    this.end,
+    required this.nearestStops,
+  });
+  final String region;
+  final String routeId;
+  final String routeName;
+  final String? routeType;
+  final String? start;
+  final String? end;
+  final List<BusStop> nearestStops;
+
+  factory RouteMatch.fromJson(Map<String, dynamic> j) => RouteMatch(
+    region: _str(j['region']),
+    routeId: _str(j['routeId']),
+    routeName: _str(j['routeName']),
+    routeType: j['routeType'] as String?,
+    start: j['start'] as String?,
+    end: j['end'] as String?,
+    nearestStops: _list(j['nearestStops']).map(BusStop.fromJson).toList(),
+  );
+}
+
+class RouteSearchResult {
+  const RouteSearchResult({required this.source, required this.routes, this.warnings = const []});
+  final String source;
+  final List<RouteMatch> routes;
+  final List<String> warnings;
+
+  factory RouteSearchResult.fromJson(Map<String, dynamic> j) => RouteSearchResult(
+    source: _str(j['source']),
+    routes: _list(j['routes']).map(RouteMatch.fromJson).toList(),
+    warnings: _strings(j['warnings']),
+  );
+}

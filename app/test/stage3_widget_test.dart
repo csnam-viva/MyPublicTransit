@@ -78,7 +78,7 @@ void main() {
     await tester.tap(find.byTooltip('추가·삭제'));
     await tester.pumpAndSettle();
     expect(find.text('버스 정류장 편집'), findsOneWidget);
-    expect(find.text('가까운 정류장 찾기'), findsOneWidget);
+    expect(find.text('정류장 찾기 (지도)'), findsOneWidget);
 
     FilterChip chip(String name) => tester.widget<FilterChip>(find.widgetWithText(FilterChip, name));
     expect(chip('퇴근').selected, isFalse);
