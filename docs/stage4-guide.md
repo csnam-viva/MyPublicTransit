@@ -34,6 +34,41 @@ Synology NAS라면 Container Manager > 프로젝트 > 만들기에서 `server` �
 
 서버를 고치면 `git pull` 후 같은 폴더에서 `docker compose up -d --build`로 다시 띄웁니다.
 
+### 외부 무료 서비스 비교 (2026-12-20 조사)
+
+조사만 했고 계정 만들기나 배포는 하지 않았습니다. 무료 조건은 자주 바뀌니 가입할 때 다시 확인하세요.
+
+| 방법 | 지금 서버(.NET·Docker) 그대로 | 항상 켜짐 | 공공 API를 부르는 곳 | 접속 인증 | 카드 등록 | 비용 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Oracle Cloud 무료 VM (춘천·서울 리전) + Tailscale** | 그대로 (Docker) | 예 | 한국 | Tailscale (인터넷에 안 열림) | 필요 (본인 확인용) | 무료 |
+| Cloudflare Tunnel (집 PC 유지) + Access | 그대로 | 집 PC가 켜져 있을 때만 | 한국 (집) | Access 서비스 토큰 (앱 수정 필요) | 무료 계정은 불필요 | 무료 + 도메인 (연 1~2만원) |
+| Tailscale만 (집 PC 유지) | 그대로 | 집 PC가 켜져 있을 때만 | 한국 (집) | Tailscale | 불필요 | 무료 |
+| Fly.io 무료 플랜 | 그대로 (Docker) | 예 (작은 기계 1대) | 해외 (도쿄 등) | 앱에 접속 암호 추가 필요 | 필요 | 매달 5달러 사용량 안에서 무료 |
+| Render 무료 | 그대로 (Docker) | 아니요: 15분 쓰지 않으면 잠들고 깨는 데 약 1분 | 해외 | 접속 암호 추가 필요 | 무료만 쓰면 불필요 | 무료 (월 750시간) |
+| Azure App Service F1 | 그대로 (.NET) | 아니요: 하루 CPU 60분, 무료 등급용 | 한국 리전 가능 | 접속 암호 추가 필요 | 필요 | 무료 |
+| Cloudflare Workers | 아니요: 서버를 JavaScript로 다시 써야 함 | 예 | Cloudflare 서버 (위치 다양) | Access 또는 직접 | 불필요 | 무료 (하루 10만 요청, 요청당 CPU 10ms) |
+
+알아 둘 점:
+
+- **해외에서 부르는 경우:** 공공데이터포털 오류 코드 안내에는 차단된 IP 오류(BLACKLIST_IP_ACCESS_ERROR)만 있고 해외 IP를 막는다는 안내는 찾지 못했습니다. 서울 열린데이터광장(지하철)과 서울 버스(ws.bus.go.kr)도 해외 차단 안내를 찾지 못했지만, 실제로 되는지는 해외 서버에서 한 번 불러 봐야 압니다. 한국 리전이나 집에서 부르면 이 걱정이 없습니다.
+- **Oracle Cloud:** 2026년 6월에 무료 Arm(Ampere A1) 한도가 4코어·24GB에서 2코어·12GB로 줄었습니다. 이 서버에는 그래도 충분합니다. 리전에 자리가 없다는 오류(out of host capacity)가 나면 작은 AMD 무료 VM(메모리 1GB)으로도 돕니다. 30일 넘게 쓰지 않은 계정은 정지될 수 있습니다. 가입 때 리전(홈 리전)을 춘천이나 서울로 고르면 공공 API를 한국에서 부릅니다.
+- **Cloudflare Tunnel:** 집 PC에서 바깥으로 연결을 만들어 공유기 포트를 열지 않아도 됩니다. 고정 주소를 쓰려면 Cloudflare에 연결한 도메인이 필요합니다. 도메인 없이 쓰는 임시 주소(trycloudflare.com)는 다시 켤 때마다 바뀌어 앱에 쓰기 어렵습니다. 앱은 브라우저가 아니라서 Access의 이메일 로그인 대신 서비스 토큰(CF-Access-Client-Id·CF-Access-Client-Secret 헤더)을 보내야 하고, 이 기능은 앱 설정에 추가해야 합니다. Access는 50명까지 무료입니다.
+- **인터넷에 여는 방법(Fly.io·Render·Azure·Cloudflare):** 지금 서버에는 접속 암호가 없어서, 주소를 아는 사람이 하루 호출 한도를 쓸 수 있습니다. 이쪽으로 가면 서버와 앱에 접속 암호를 먼저 넣어야 합니다.
+- **키 보관:** 어느 방법이든 키는 그 서버의 환경변수(`Transit__SeoulSubwayKey`, `Transit__DataGoKrServiceKey`)나 서비스의 비밀값 설정에만 넣고, 저장소나 앱에는 넣지 않습니다.
+
+**추천: Oracle Cloud 무료 VM(춘천 또는 서울 리전) + Docker + Tailscale.** 지금 서버를 그대로 올리고, 항상 켜져 있고, 공공 API를 한국에서 부르고, 인터넷에 열지 않아 접속 암호를 따로 만들 필요가 없습니다. 카드 등록이 필요한 점이 단점입니다. 카드 등록이 싫으면 집 PC + Tailscale이 가장 간단합니다.
+
+참고한 곳:
+- [Cloudflare Tunnel 2026 정리 (개인 블로그)](https://recca0120.github.io/en/2026/04/14/cloudflare-tunnel-2026/)
+- [Cloudflare Access 서비스 토큰](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+- [Cloudflare Workers 한도](https://developers.cloudflare.com/workers/platform/limits/)
+- [Oracle Cloud Free Tier FAQ](https://www.oracle.com/uk/cloud/free/faq/)
+- [Oracle 무료 한도 축소 (InfoQ, 2026-07)](https://infoq.com/news/2026/07/oracle-cloud-free-tier-limits/)
+- [Render 무료 안내](https://render.com/docs/free)
+- [Fly.io 요금](https://fly.io/pricing), [Fly.io 무료 플랜 소개](https://fly.io/changelog/introducing-the-free-plan.md)
+- [Azure App Service 요금 (Linux)](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/)
+- [공공데이터포털 오류 코드 안내](https://www.data.go.kr/tcs/dss/selectErrCodePopupView.do)
+
 ## 2. 실제 키로 확인
 
 원본 응답을 보는 `/debug/raw` 주소는 개발 모드에서만 열립니다. Docker(운영 모드)에서는 열리지 않으므로, 확인할 때만 PC에서 개발 모드로 띄웁니다.
