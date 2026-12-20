@@ -56,7 +56,9 @@ Synology NAS라면 Container Manager > 프로젝트 > 만들기에서 `server` �
 - **인터넷에 여는 방법(Fly.io·Render·Azure·Cloudflare):** 지금 서버에는 접속 암호가 없어서, 주소를 아는 사람이 하루 호출 한도를 쓸 수 있습니다. 이쪽으로 가면 서버와 앱에 접속 암호를 먼저 넣어야 합니다.
 - **키 보관:** 어느 방법이든 키는 그 서버의 환경변수(`Transit__SeoulSubwayKey`, `Transit__DataGoKrServiceKey`)나 서비스의 비밀값 설정에만 넣고, 저장소나 앱에는 넣지 않습니다.
 
-**추천: Oracle Cloud 무료 VM(서울 리전) + Docker + Tailscale.** 단계별 구축은 [oracle-cloud.md](oracle-cloud.md)에 있습니다. (Arm VM은 춘천 리전에 만들 수 없습니다.) 지금 서버를 그대로 올리고, 항상 켜져 있고, 공공 API를 한국에서 부르고, 인터넷에 열지 않아 접속 암호를 따로 만들 필요가 없습니다. 카드 등록이 필요한 점이 단점입니다. 카드 등록이 싫으면 집 PC + Tailscale이 가장 간단합니다.
+**지금 쓰는 방법: 회사 시놀로지 NAS(DS920+) + Container Manager + Tailscale.** 설치 순서는 [synology-nas.md](synology-nas.md)에 있습니다. 아래 Oracle 추천은 신규 무료 가입 화면에 서울 리전이 없어 보류했습니다.
+
+~~추천: Oracle Cloud 무료 VM(서울 리전) + Docker + Tailscale.~~ 단계별 구축은 [oracle-cloud.md](oracle-cloud.md)에 있습니다. (Arm VM은 춘천 리전에 만들 수 없습니다.) 지금 서버를 그대로 올리고, 항상 켜져 있고, 공공 API를 한국에서 부르고, 인터넷에 열지 않아 접속 암호를 따로 만들 필요가 없습니다. 카드 등록이 필요한 점이 단점입니다. 카드 등록이 싫으면 집 PC + Tailscale이 가장 간단합니다.
 
 참고한 곳:
 - [Cloudflare Tunnel 2026 정리 (개인 블로그)](https://recca0120.github.io/en/2026/04/14/cloudflare-tunnel-2026/)

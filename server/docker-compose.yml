@@ -1,11 +1,14 @@
 # 사용법: .env.example을 .env로 복사해 인증키를 넣고 'docker compose up -d --build'
+# .env는 이 폴더에 두면 compose가 읽어 아래 두 값에 채웁니다. 없으면 빈 값(예시 응답)으로 동작합니다.
+# (env_file의 required 옵션은 Compose 2.24 이상에서만 되므로, 시놀로지 Container Manager 등
+#  예전 Compose에서도 돌도록 변수 치환 방식을 씁니다.)
 services:
   relay:
     build: .
     image: mypublictransit-relay
     ports:
       - "8080:8080"
-    env_file:
-      - path: .env
-        required: false
+    environment:
+      Transit__SeoulSubwayKey: ${Transit__SeoulSubwayKey:-}
+      Transit__DataGoKrServiceKey: ${Transit__DataGoKrServiceKey:-}
     restart: unless-stopped
