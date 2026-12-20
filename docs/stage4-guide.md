@@ -40,7 +40,7 @@ Synology NAS라면 Container Manager > 프로젝트 > 만들기에서 `server` �
 
 | 방법 | 지금 서버(.NET·Docker) 그대로 | 항상 켜짐 | 공공 API를 부르는 곳 | 접속 인증 | 카드 등록 | 비용 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Oracle Cloud 무료 VM (춘천·서울 리전) + Tailscale** | 그대로 (Docker) | 예 | 한국 | Tailscale (인터넷에 안 열림) | 필요 (본인 확인용) | 무료 |
+| **Oracle Cloud 무료 VM (서울 리전) + Tailscale** | 그대로 (Docker) | 예 | 한국 | Tailscale (인터넷에 안 열림) | 필요 (본인 확인용) | 무료 |
 | Cloudflare Tunnel (집 PC 유지) + Access | 그대로 | 집 PC가 켜져 있을 때만 | 한국 (집) | Access 서비스 토큰 (앱 수정 필요) | 무료 계정은 불필요 | 무료 + 도메인 (연 1~2만원) |
 | Tailscale만 (집 PC 유지) | 그대로 | 집 PC가 켜져 있을 때만 | 한국 (집) | Tailscale | 불필요 | 무료 |
 | Fly.io 무료 플랜 | 그대로 (Docker) | 예 (작은 기계 1대) | 해외 (도쿄 등) | 앱에 접속 암호 추가 필요 | 필요 | 매달 5달러 사용량 안에서 무료 |
@@ -51,12 +51,12 @@ Synology NAS라면 Container Manager > 프로젝트 > 만들기에서 `server` �
 알아 둘 점:
 
 - **해외에서 부르는 경우:** 공공데이터포털 오류 코드 안내에는 차단된 IP 오류(BLACKLIST_IP_ACCESS_ERROR)만 있고 해외 IP를 막는다는 안내는 찾지 못했습니다. 서울 열린데이터광장(지하철)과 서울 버스(ws.bus.go.kr)도 해외 차단 안내를 찾지 못했지만, 실제로 되는지는 해외 서버에서 한 번 불러 봐야 압니다. 한국 리전이나 집에서 부르면 이 걱정이 없습니다.
-- **Oracle Cloud:** 2026년 6월에 무료 Arm(Ampere A1) 한도가 4코어·24GB에서 2코어·12GB로 줄었습니다. 이 서버에는 그래도 충분합니다. 리전에 자리가 없다는 오류(out of host capacity)가 나면 작은 AMD 무료 VM(메모리 1GB)으로도 돕니다. 30일 넘게 쓰지 않은 계정은 정지될 수 있습니다. 가입 때 리전(홈 리전)을 춘천이나 서울로 고르면 공공 API를 한국에서 부릅니다.
+- **Oracle Cloud:** 2026년 6월에 무료 Arm(Ampere A1) 한도가 4코어·24GB에서 2코어·12GB로 줄었습니다. 이 서버에는 그래도 충분합니다. 리전에 자리가 없다는 오류(out of host capacity)가 나면 작은 AMD 무료 VM(메모리 1GB)으로도 돕니다. 30일 넘게 쓰지 않은 계정은 정지될 수 있습니다. 가입 때 홈 리전을 서울로 고르면 공공 API를 한국에서 부릅니다 (무료 Arm VM은 춘천에 만들 수 없음). 무료 계정은 7일 동안 사용량이 아주 적은 VM을 정지할 수 있습니다 (oracle-cloud.md 참고).
 - **Cloudflare Tunnel:** 집 PC에서 바깥으로 연결을 만들어 공유기 포트를 열지 않아도 됩니다. 고정 주소를 쓰려면 Cloudflare에 연결한 도메인이 필요합니다. 도메인 없이 쓰는 임시 주소(trycloudflare.com)는 다시 켤 때마다 바뀌어 앱에 쓰기 어렵습니다. 앱은 브라우저가 아니라서 Access의 이메일 로그인 대신 서비스 토큰(CF-Access-Client-Id·CF-Access-Client-Secret 헤더)을 보내야 하고, 이 기능은 앱 설정에 추가해야 합니다. Access는 50명까지 무료입니다.
 - **인터넷에 여는 방법(Fly.io·Render·Azure·Cloudflare):** 지금 서버에는 접속 암호가 없어서, 주소를 아는 사람이 하루 호출 한도를 쓸 수 있습니다. 이쪽으로 가면 서버와 앱에 접속 암호를 먼저 넣어야 합니다.
 - **키 보관:** 어느 방법이든 키는 그 서버의 환경변수(`Transit__SeoulSubwayKey`, `Transit__DataGoKrServiceKey`)나 서비스의 비밀값 설정에만 넣고, 저장소나 앱에는 넣지 않습니다.
 
-**추천: Oracle Cloud 무료 VM(춘천 또는 서울 리전) + Docker + Tailscale.** 지금 서버를 그대로 올리고, 항상 켜져 있고, 공공 API를 한국에서 부르고, 인터넷에 열지 않아 접속 암호를 따로 만들 필요가 없습니다. 카드 등록이 필요한 점이 단점입니다. 카드 등록이 싫으면 집 PC + Tailscale이 가장 간단합니다.
+**추천: Oracle Cloud 무료 VM(서울 리전) + Docker + Tailscale.** 단계별 구축은 [oracle-cloud.md](oracle-cloud.md)에 있습니다. (Arm VM은 춘천 리전에 만들 수 없습니다.) 지금 서버를 그대로 올리고, 항상 켜져 있고, 공공 API를 한국에서 부르고, 인터넷에 열지 않아 접속 암호를 따로 만들 필요가 없습니다. 카드 등록이 필요한 점이 단점입니다. 카드 등록이 싫으면 집 PC + Tailscale이 가장 간단합니다.
 
 참고한 곳:
 - [Cloudflare Tunnel 2026 정리 (개인 블로그)](https://recca0120.github.io/en/2026/04/14/cloudflare-tunnel-2026/)
