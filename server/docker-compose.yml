@@ -7,7 +7,9 @@ services:
     build: .
     image: mypublictransit-relay
     ports:
-      - "8080:8080"
+      # 바깥(호스트) 포트:안쪽(컨테이너) 포트. 바깥 포트는 .env의 RELAY_PORT로 바꿉니다(기본 8080).
+      # 안쪽 8080은 바꾸지 않습니다.
+      - "${RELAY_PORT:-8080}:8080"
     environment:
       Transit__SeoulSubwayKey: ${Transit__SeoulSubwayKey:-}
       Transit__DataGoKrServiceKey: ${Transit__DataGoKrServiceKey:-}
