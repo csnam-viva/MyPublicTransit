@@ -23,13 +23,14 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('강남역 · 2호선'), findsOneWidget);
-    expect(find.text('내선 · 역삼 방면'), findsOneWidget);
-    expect(find.text('외선 · 교대 방면'), findsOneWidget);
+    // 강남에서 내선순환은 교대 쪽, 외선순환은 역삼 쪽으로 갑니다
+    expect(find.text('내선 · 교대 방면'), findsOneWidget);
+    expect(find.text('외선 · 역삼 방면'), findsOneWidget);
     expect(find.text('곧 도착'), findsOneWidget); // 30초
     expect(find.text('6분'), findsOneWidget); // 360초
     expect(find.text('${formatTime(FakeApi.fetched)} 갱신'), findsNWidgets(2));
     expect(find.text('예시 데이터'), findsNWidgets(2));
-    // 도보 5분: 내선은 6분 뒤 열차, 외선은 10분 뒤 열차
+    // 도보 5분: 외선은 6분 뒤 열차, 내선은 10분 뒤 열차
     expect(find.text('지금 나가면 6분 뒤 성수행을 탈 수 있어요'), findsOneWidget);
     expect(find.text('지금 나가면 10분 뒤 성수행을 탈 수 있어요'), findsOneWidget);
     // 내 버스 146만 (740은 내 버스가 아님)
@@ -50,11 +51,12 @@ void main() {
     await tester.tap(find.text('강남역 · 2호선'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LineGraph), findsOneWidget);
-    expect(find.text('노선 그래프 (전후 3역)'), findsOneWidget);
+    // 양방향 즐겨찾기라 내선·외선 그래프 2개
+    expect(find.byType(LineGraph), findsNWidgets(2));
+    expect(find.text('노선 그래프 (다가오는 4역)'), findsOneWidget);
     expect(find.text('도착 예정'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('출발한 열차'), 200, scrollable: vertical);
-    // 도착 목록에 없는 2127(삼성), 2209(서초)는 지나간 열차
+    // 강남을 지나간 2127(외선, 역삼), 2209(내선, 교대)
     expect(find.textContaining('2127 · 성수행'), findsOneWidget);
     expect(find.textContaining('2209 · 성수행'), findsOneWidget);
   });

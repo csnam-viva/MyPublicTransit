@@ -70,3 +70,55 @@ List<LineStation>? stationWindow(LineInfo line, String station, int range) {
   }
   return result;
 }
+
+/// 이 방향 열차가 순서표에서 index가 커지는 쪽으로 달리면 true.
+/// 2호선: 내선순환은 시청 → 을지로입구 → … → 대림 → 신도림 → 문래 (index 커짐), 외선은 반대.
+/// 그 밖의 노선: 순서표가 상행 끝부터라 하행이 index 커지는 쪽, 상행이 작아지는 쪽.
+bool movesForward(LineInfo line, String direction) => line.isLoop ? direction == '내선' : direction == '하행';
+
+/// 노선의 두 방향 이름 (앞 = 내선·상행)
+List<String> lineDirections(LineInfo line) => line.isLoop ? const ['내선', '외선'] : const ['상행', '하행'];
+
+/// 방향 이름을 화면용으로: 내선 → 내선순환
+String directionTitle(String d) => switch (d) {
+  '내선' => '내선순환',
+  '외선' => '외선순환',
+  _ => d,
+};
+
+/// 한 방향 그래프의 역. 왼쪽에서 오른쪽이 열차가 달리는 순서이고,
+/// 다가오는 쪽 [before]역, 지나간 쪽 [after]역을 넣습니다. 순서표에 없는 역이면 null.
+List<LineStation>? directionWindow(
+  LineInfo line,
+  String station,
+  String direction, {
+  required int before,
+  int after = 1,
+}) {
+  final key = stationKey(officialStation(station));
+  final idx = line.stations.indexWhere((s) => s.key == key);
+  if (idx < 0) return null;
+  final step = movesForward(line, direction) ? 1 : -1;
+  final n = line.stations.length;
+  final result = <LineStation>[];
+  for (var k = -before; k <= after; k++) {
+    final i = idx + k * step;
+    if (line.isLoop) {
+      result.add(line.stations[(i % n + n) % n]);
+    } else if (i >= 0 && i < n) {
+      result.add(line.stations[i]);
+    }
+  }
+  return result;
+}
+
+/// 2호선 열차번호를 역 행선표시장치와 같게 보여 줍니다.
+/// 서울시 API는 2호선 번호의 첫 자리를 2가 아닌 숫자(3·4·6·8 등)로 줄 때가 있는데,
+/// 표시장치는 같은 열차를 2xxx로 보여 줍니다(2026-12-24 신도림: API 6378 = 표시장치 2378).
+/// 뒤 세 자리는 같습니다. 다른 노선은 그대로 둡니다.
+String displayTrainNo(String line, String trainNo) {
+  if (line == '2호선' && RegExp(r'^\d{4}$').hasMatch(trainNo)) {
+    return '2${trainNo.substring(1)}';
+  }
+  return trainNo;
+}

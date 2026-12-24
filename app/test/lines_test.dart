@@ -42,9 +42,11 @@ void main() {
   });
 
   test('역 ID가 없는 노선은 역 이름으로 열차를 놓는다 (괄호 이름도)', () {
-    final w = stationWindow(lineFor('1호선', '가산디지털단지')!, '가산디지털단지', 2)!.reversed.toList();
-    expect(w.first.name, '금천구청');
-    final placed = placeTrains(
+    // 1호선 가산디지털단지 상행: 독산 쪽에서 와서 구로 쪽으로
+    final line = lineFor('1호선', '가산디지털단지')!;
+    final w = directionWindow(line, '가산디지털단지', '상행', before: 2)!;
+    expect(w.map((s) => s.name), ['금천구청', '독산', '가산디지털단지', '구로']);
+    final placed = placeDirectionTrains(
       w,
       const [
         TrainPosition(
@@ -55,15 +57,16 @@ void main() {
           destination: '',
           status: '도착',
         ),
-        TrainPosition(trainNo: 'K2', stationId: 'x', stationName: '구로', direction: '하행', destination: '', status: '출발'),
-        TrainPosition(trainNo: 'K3', stationId: 'y', stationName: '수원', direction: '하행', destination: '', status: '도착'),
+        TrainPosition(trainNo: 'K2', stationId: 'x', stationName: '독산', direction: '상행', destination: '', status: '출발'),
+        TrainPosition(trainNo: 'K3', stationId: 'y', stationName: '구로', direction: '하행', destination: '', status: '출발'),
       ],
-      {'K1'},
+      '상행',
+      2,
     );
-    expect(placed.map((t) => t.trainNo), ['K1', 'K2']);
-    expect(placed[0].slot, 2);
-    expect(placed[0].upper, isTrue);
-    expect(placed[1].slot, 3 - 0.5); // 구로(3)를 떠나 가산디지털단지 쪽(왼쪽)으로
+    expect(placed.map((t) => t.trainNo), ['K2', 'K1']);
+    expect(placed[0].slot, 1.5);
+    expect(placed[1].slot, 2);
+    expect(placed.every((t) => t.arriving), isTrue);
     expect(stationKey('쌍용(나사렛대)'), '쌍용');
   });
 }

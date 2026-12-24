@@ -118,11 +118,11 @@ void main() {
 
   testWidgets('홈: 나갈 때 알림은 도착 시각에서 도보 시간을 뺀 시각에 예약된다', (tester) async {
     final r = await pumpApp(tester);
-    // 내선: 지금 나가면 탈 수 있는 열차 = 360초 뒤 2135, 도보 5분 → 1분 뒤 알림
+    // 내선: 지금 나가면 탈 수 있는 열차 = 600초 뒤 2218, 도보 5분 → 5분 뒤 알림
     await tester.tap(find.text('나갈 때 알림').first);
     await tester.pumpAndSettle();
     final s = r.scheduler.scheduled.values.single;
-    expect(s.when, DateTime(2026, 12, 17, 8, 12).add(const Duration(seconds: 360 - 300)));
+    expect(s.when, DateTime(2026, 12, 17, 8, 12).add(const Duration(seconds: 600 - 300)));
     expect(s.body, contains('지금 나가면'));
   });
 

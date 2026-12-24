@@ -212,7 +212,7 @@ Future<void> _leaveAlert(BuildContext context, WidgetRef ref, SubwayArrival t, S
         kind: 'subway',
         stationKey: station,
         targetKey: t.trainNo,
-        title: '$station ${t.direction} ${t.trainNo} ${t.destination}행',
+        title: '$station ${t.direction} ${displayTrainNo(t.lineName, t.trainNo)} ${t.destination}행',
         dueAt: due,
         leadMinutes: walk,
         mode: AlertMode.leave,

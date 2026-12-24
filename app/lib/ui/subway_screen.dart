@@ -94,52 +94,75 @@ class _StationDetail extends ConsumerWidget {
     final arrivals = ref.watch(subwayArrivalsProvider(fav.station));
     final range = ref.watch(settingsProvider.select((s) => s.range));
     final lineInfo = lineFor(fav.line, fav.station);
-    final window = lineInfo == null ? null : stationWindow(lineInfo, fav.station, range);
+    // 고른 방향만 그래프로 (양방향이면 2개)
+    final dirs = lineInfo == null ? const <String>[] : filterDirections(lineDirections(lineInfo), fav.directions);
+    // 다가오는 쪽을 더 많이: 설정 역 수 + 1역, 지나간 쪽은 1역
+    final before = range + 1;
     // 순서표가 있는 노선만 열차 위치를 부릅니다 (하루 호출 한도 절약).
-    final positions = window == null ? null : ref.watch(trainPositionsProvider(fav.line));
+    final positions = lineInfo == null ? null : ref.watch(trainPositionsProvider(fav.line));
 
     final arrivingTrains = arrivals.hasValue
         ? arrivals.requireValue.trains.where((t) => t.lineName.isEmpty || t.lineName == fav.line).toList()
         : <SubwayArrival>[];
-    final arrivingNos = arrivingTrains.map((t) => t.trainNo).toSet();
+    final selected = officialStation(fav.station);
+
+    // 방향별 그래프 데이터
+    final graphs = <({String dir, List<LineStation> stations, List<GraphTrain> trains})>[];
+    if (lineInfo != null && positions != null && positions.hasValue) {
+      for (final d in dirs) {
+        final w = directionWindow(lineInfo, fav.station, d, before: before);
+        if (w == null) continue;
+        final sel = w.indexWhere((st) => st.key == stationKey(selected));
+        graphs.add((
+          dir: d,
+          stations: w,
+          trains: placeDirectionTrains(
+            w,
+            positions.requireValue.trains,
+            d,
+            sel,
+            label: (no) => displayTrainNo(fav.line, no),
+          ),
+        ));
+      }
+    }
+    final gone = [for (final g in graphs) ...g.trains.where((t) => !t.arriving)];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(
-          '노선 그래프 (전후 $range역)',
+          '노선 그래프 (다가오는 $before역)',
           trailing: positions != null && positions.hasValue
               ? UpdatedAt(positions.requireValue.fetchedAt, source: positions.requireValue.source)
               : null,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: switch ((window, positions)) {
-            (null, _) => Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                lineVariants.containsKey(fav.line)
-                    ? '${fav.station}역을 ${fav.line} 순서표에서 찾지 못했어요. 역 이름을 공식 이름으로 바꿔 보세요.'
-                    : '${fav.line}은 그래프용 역 순서표가 아직 없어요. 1~9호선만 그립니다.',
-              ),
-            ),
-            (final w?, final p?) => AsyncView(
-              value: p,
-              builder: (data) {
-                // 왼쪽이 역 번호가 큰 쪽 (스케치: 방배 서초 교대 강남 역삼 선릉 삼성)
-                final stations = w.reversed.toList();
-                final inWindow = data.trains;
-                return LineGraph(
-                  stations: stations,
-                  selected: officialStation(fav.station),
-                  trains: placeTrains(stations, inWindow, arrivingNos),
-                  upperLabel: lineInfo!.isLoop ? '내선' : '상행',
-                  lowerLabel: lineInfo.isLoop ? '외선' : '하행',
-                );
-              },
-            ),
-            _ => const SizedBox.shrink(),
-          },
+          child: lineInfo == null
+              ? Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    lineVariants.containsKey(fav.line)
+                        ? '${fav.station}역을 ${fav.line} 순서표에서 찾지 못했어요. 역 이름을 공식 이름으로 바꿔 보세요.'
+                        : '${fav.line}은 그래프용 역 순서표가 아직 없어요. 1~9호선만 그립니다.',
+                  ),
+                )
+              : AsyncView(
+                  value: positions!,
+                  builder: (_) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final g in graphs)
+                        LineGraph(
+                          stations: g.stations,
+                          selected: selected,
+                          trains: g.trains,
+                          title: '${directionTitle(g.dir)} · ${g.stations.last.name} 방면',
+                        ),
+                    ],
+                  ),
+                ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -172,36 +195,29 @@ class _StationDetail extends ConsumerWidget {
                     ),
                   )
                 : Column(
-                    children: [for (final t in arrivingTrains) _ArrivalTile(train: t, station: fav.station)],
+                    children: [
+                      for (final t in arrivingTrains) _ArrivalTile(train: t, station: fav.station, line: fav.line),
+                    ],
                   ),
           ),
         ),
-        if (window != null && positions != null && positions.hasValue) ...[
+        if (graphs.isNotEmpty) ...[
           const SectionTitle('출발한 열차'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Builder(
-              builder: (context) {
-                final ids = window.map((s) => s.id).toSet();
-                final gone = positions.requireValue.trains
-                    .where((p) => ids.contains(p.stationId) && !arrivingNos.contains(p.trainNo))
-                    .toList();
-                if (gone.isEmpty) {
-                  return const Padding(padding: EdgeInsets.all(8), child: Text('그래프 범위 안에 지나간 열차가 없어요.'));
-                }
-                return Column(
-                  children: [
-                    for (final p in gone)
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.train_outlined),
-                        title: Text('${p.trainNo} · ${p.destination}행 (${p.direction})'),
-                        subtitle: Text('지금 ${p.stationName} ${p.status}'),
-                      ),
-                  ],
-                );
-              },
-            ),
+            child: gone.isEmpty
+                ? const Padding(padding: EdgeInsets.all(8), child: Text('그래프 범위 안에 지나간 열차가 없어요.'))
+                : Column(
+                    children: [
+                      for (final t in gone)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.train_outlined),
+                          title: Text('${t.trainNo} · ${t.position!.destination}행 (${t.position!.direction})'),
+                          subtitle: Text('지금 ${t.position!.stationName} ${t.position!.status}'),
+                        ),
+                    ],
+                  ),
           ),
         ],
       ],
@@ -210,9 +226,10 @@ class _StationDetail extends ConsumerWidget {
 }
 
 class _ArrivalTile extends ConsumerWidget {
-  const _ArrivalTile({required this.train, required this.station});
+  const _ArrivalTile({required this.train, required this.station, required this.line});
   final SubwayArrival train;
   final String station;
+  final String line;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,7 +244,7 @@ class _ArrivalTile extends ConsumerWidget {
         '${t.destination}행${towards != null ? ' · $towards 방면' : ''}'
         '${t.isExpress ? ' · 급행' : ''}${t.isLastTrain ? ' · 막차' : ''}',
       ),
-      subtitle: Text('${t.trainNo} · ${t.message}'),
+      subtitle: Text('${displayTrainNo(line, t.trainNo)} · ${t.message}'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -244,7 +261,7 @@ class _ArrivalTile extends ConsumerWidget {
               kind: 'subway',
               stationKey: station,
               targetKey: t.trainNo,
-              title: '$station ${t.direction} ${t.trainNo} ${t.destination}행',
+              title: '$station ${t.direction} ${displayTrainNo(line, t.trainNo)} ${t.destination}행',
               secondsToArrival: t.secondsToArrival,
             ),
           ),
