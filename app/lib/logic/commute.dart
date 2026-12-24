@@ -56,7 +56,8 @@ String arrivalText(int? seconds, String fallback) {
 /// 노선 그래프에 그릴 역: 지정 역 앞뒤 [range]역. 순환선이면 끝에서 이어집니다.
 /// 순서표에 없는 역이면 null.
 List<LineStation>? stationWindow(LineInfo line, String station, int range) {
-  final idx = line.stations.indexWhere((s) => s.name == station);
+  final key = stationKey(officialStation(station));
+  final idx = line.stations.indexWhere((s) => s.key == key);
   if (idx < 0) return null;
   final n = line.stations.length;
   final result = <LineStation>[];

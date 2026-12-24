@@ -1,3 +1,5 @@
+import '../data/line_stations.dart';
+
 // 즐겨찾기와 설정. 휴대폰 안(SharedPreferences)에 JSON으로 저장합니다.
 
 enum DirectionFilter { both, first, second }
@@ -41,11 +43,8 @@ class SubwayFavorite extends FavoriteItem {
     directions: DirectionFilter.values.asNameMap()[j['directions']] ?? DirectionFilter.both,
   );
 
-  /// 사용자가 "강남역"이라고 적어도 API 이름 "강남"으로 바꿉니다.
-  static String normalizeStation(String input) {
-    final s = input.trim();
-    return s.length > 2 && s.endsWith('역') ? s.substring(0, s.length - 1) : s;
-  }
+  /// 사용자가 "강남역"이라고 적어도 API 이름 "강남"으로, "가산디지털"은 "가산디지털단지"로 바꿉니다.
+  static String normalizeStation(String input) => officialStation(input);
 }
 
 class BusFavorite extends FavoriteItem {

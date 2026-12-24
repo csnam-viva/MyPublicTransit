@@ -24,10 +24,15 @@ bool isUpperDirection(String direction) => direction == '상행' || direction ==
 
 /// 열차 위치 목록을 그래프 칸으로 바꿉니다. [stations]는 화면 왼쪽부터의 순서.
 List<GraphTrain> placeTrains(List<LineStation> stations, List<TrainPosition> positions, Set<String> arrivingTrainNos) {
-  final index = {for (final (i, s) in stations.indexed) s.id: i};
+  // 역 ID가 있으면 ID로, 없으면(2호선 외 노선) 역 이름으로 맞춥니다.
+  final byId = {
+    for (final (i, s) in stations.indexed)
+      if (s.id.isNotEmpty) s.id: i,
+  };
+  final byName = {for (final (i, s) in stations.indexed) s.key: i};
   final result = <GraphTrain>[];
   for (final p in positions) {
-    final i = index[p.stationId];
+    final i = byId[p.stationId] ?? byName[stationKey(p.stationName)];
     if (i == null) continue;
     final upper = isUpperDirection(p.direction);
     final forward = upper ? 1.0 : -1.0; // 화면에서 달리는 방향
@@ -144,7 +149,7 @@ class _LineGraphPainter extends CustomPainter {
     // 역 점과 이름 (두 선 사이)
     for (final (i, s) in stations.indexed) {
       final x = _x(size, i.toDouble());
-      final isSel = s.name == selected;
+      final isSel = s.key == stationKey(selected);
       final r = isSel ? 7.0 : 5.0;
       for (final y in [upperY, lowerY]) {
         canvas.drawCircle(Offset(x, y), r, Paint()..color = surface);

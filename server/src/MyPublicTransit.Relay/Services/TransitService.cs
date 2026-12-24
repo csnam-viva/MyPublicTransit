@@ -31,6 +31,7 @@ public sealed class TransitService(
 
     public async Task<SubwayArrivalsResponse> GetSubwayArrivalsAsync(string station, CancellationToken ct)
     {
+        station = StationNames.Normalize(station);
         var (json, fetchedAt) = await CachedAsync($"subway:arr:{station}", () => Subway.GetArrivalsJsonAsync(station, ct));
         return new(station, SubwayMode, fetchedAt, SeoulSubwayParser.ParseArrivals(json, clock.GetUtcNow()));
     }

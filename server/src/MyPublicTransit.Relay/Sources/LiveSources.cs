@@ -14,7 +14,7 @@ public sealed class LiveSubwaySource(HttpClient http, IOptions<TransitOptions> o
         GetAsync($"{Key}/json/realtimeStationArrival/0/30/{Uri.EscapeDataString(station)}", ct);
 
     public Task<string> GetPositionsJsonAsync(string line, CancellationToken ct) =>
-        GetAsync($"{Key}/json/realtimePosition/0/100/{Uri.EscapeDataString(line)}", ct);
+        GetAsync($"{Key}/json/realtimePosition/0/300/{Uri.EscapeDataString(line)}", ct);
 
     private string Key => string.IsNullOrWhiteSpace(options.Value.SeoulSubwayKey)
         ? throw new UpstreamException("seoul-subway", "인증키가 설정되지 않았습니다.")

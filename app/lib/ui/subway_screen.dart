@@ -31,7 +31,7 @@ class _SubwayScreenState extends ConsumerState<SubwayScreen> {
 
     Future<void> refresh() async {
       if (fav == null) return;
-      await refreshNow(ref, stations: [fav.station], lines: [if (lineTable.containsKey(fav.line)) fav.line]);
+      await refreshNow(ref, stations: [fav.station], lines: [if (lineFor(fav.line, fav.station) != null) fav.line]);
     }
 
     return Scaffold(
@@ -93,7 +93,7 @@ class _StationDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final arrivals = ref.watch(subwayArrivalsProvider(fav.station));
     final range = ref.watch(settingsProvider.select((s) => s.range));
-    final lineInfo = lineTable[fav.line];
+    final lineInfo = lineFor(fav.line, fav.station);
     final window = lineInfo == null ? null : stationWindow(lineInfo, fav.station, range);
     // 순서표가 있는 노선만 열차 위치를 부릅니다 (하루 호출 한도 절약).
     final positions = window == null ? null : ref.watch(trainPositionsProvider(fav.line));
@@ -118,9 +118,9 @@ class _StationDetail extends ConsumerWidget {
             (null, _) => Padding(
               padding: const EdgeInsets.all(8),
               child: Text(
-                lineInfo == null
-                    ? '${fav.line}은 그래프용 역 순서표가 아직 없어요. 지금은 2호선만 그립니다.'
-                    : '${fav.station}역을 ${fav.line} 순서표에서 찾지 못했어요.',
+                lineVariants.containsKey(fav.line)
+                    ? '${fav.station}역을 ${fav.line} 순서표에서 찾지 못했어요. 역 이름을 공식 이름으로 바꿔 보세요.'
+                    : '${fav.line}은 그래프용 역 순서표가 아직 없어요. 1~9호선만 그립니다.',
               ),
             ),
             (final w?, final p?) => AsyncView(
@@ -131,7 +131,7 @@ class _StationDetail extends ConsumerWidget {
                 final inWindow = data.trains;
                 return LineGraph(
                   stations: stations,
-                  selected: fav.station,
+                  selected: officialStation(fav.station),
                   trains: placeTrains(stations, inWindow, arrivingNos),
                   upperLabel: lineInfo!.isLoop ? '내선' : '상행',
                   lowerLabel: lineInfo.isLoop ? '외선' : '하행',
@@ -161,8 +161,16 @@ class _StationDetail extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: AsyncView(
             value: arrivals,
-            builder: (_) => arrivingTrains.isEmpty
-                ? const Padding(padding: EdgeInsets.all(8), child: Text('도착 예정인 열차가 없어요.'))
+            builder: (data) => arrivingTrains.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(8),
+                    // 역 전체에 열차가 하나도 없으면 역 이름이 API와 다를 가능성이 큽니다.
+                    child: Text(
+                      data.trains.isEmpty
+                          ? '이 역의 열차 정보가 없어요. 운행 시간이 아니거나, 역 이름이 공식 이름과 달라요. 편집에서 공식 이름(예: 가산디지털단지)으로 다시 넣어 보세요.'
+                          : '${fav.line} 도착 예정인 열차가 없어요.',
+                    ),
+                  )
                 : Column(
                     children: [for (final t in arrivingTrains) _ArrivalTile(train: t, station: fav.station)],
                   ),

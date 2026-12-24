@@ -107,6 +107,9 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
   @override
   Widget build(BuildContext context) {
     final loop = lineTable[line]?.isLoop ?? false;
+    final typed = name.text.trim().replaceAll(' ', '');
+    final plain = typed.length > 2 && typed.endsWith('역') ? typed.substring(0, typed.length - 1) : typed;
+    final official = officialStation(typed);
     return AlertDialog(
       title: const Text('지하철역 추가'),
       content: SingleChildScrollView(
@@ -117,7 +120,12 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
             TextField(
               controller: name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: '역 이름', hintText: '예: 강남'),
+              decoration: InputDecoration(
+                labelText: '역 이름',
+                hintText: '예: 강남',
+                helperText: plain.isNotEmpty && official != plain ? '공식 이름 "$official"(으)로 저장해요' : null,
+              ),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -139,7 +147,7 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
               showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() => dir = s.first),
             ),
-            if (!lineTable.containsKey(line))
+            if (!lineVariants.containsKey(line))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('이 노선은 아직 노선 그래프 없이 도착 정보만 보여요.', style: Theme.of(context).textTheme.bodySmall),
