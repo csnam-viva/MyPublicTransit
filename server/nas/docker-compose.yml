@@ -1,0 +1,15 @@
+# 시놀로지 NAS(회사망)용 compose. Container Manager 프로젝트 경로를 이 nas 폴더로 잡습니다.
+# 왜 따로 있나: 회사 DSM 방화벽 환경에서 bridge 네트워크 컨테이너는 바깥(공공 API)으로 나가지 못해
+#   "공공 API 응답 지연(TaskCanceledException)"이 났습니다. host 네트워크로 띄우면 NAS와 같은 길로 나갑니다.
+# host 방식에서는 ports가 쓰이지 않고, 서버가 NAS의 포트(RELAY_PORT, 기본 7070)에서 직접 듣습니다.
+# .env는 이 nas 폴더에 둡니다(키 2개와 RELAY_PORT). docs/synology-nas.md 참고.
+services:
+  relay:
+    build: ..
+    image: mypublictransit-relay
+    network_mode: host
+    environment:
+      ASPNETCORE_URLS: http://+:${RELAY_PORT:-7070}
+      Transit__SeoulSubwayKey: ${Transit__SeoulSubwayKey:-}
+      Transit__DataGoKrServiceKey: ${Transit__DataGoKrServiceKey:-}
+    restart: unless-stopped
