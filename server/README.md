@@ -64,12 +64,13 @@ Windows 방화벽이 물으면 "개인 네트워크"만 허용하세요. 앱 설
 | `GET /api/bus/stops/nearby?lat=&lng=&radius=500` | 앱의 지도 화면용 주변 정류장 (서울+경기, 거리순, 최대 40곳). 위치는 약 100m 단위로 줄여 10분 캐시 | 서울 getStationByPos + 경기 정류소 조회 getBusStationAroundListv2 |
 | `GET /api/bus/stops/search?q=강남역` | 정류장 이름, 또는 서울 표지판 번호 5자리로 찾기 (하루 캐시) | 서울 getStationByName (번호는 getStationByUid) + 경기 getBusStationListv2 |
 | `GET /api/bus/routes/search?q=146&lat=&lng=` | 버스 번호로 노선 찾기(지역별 최대 5개). 위치를 주면 방면별로 가장 가까운 정류장 (하루 캐시) | 서울 노선정보조회 getBusRouteList·getStaionByRoute + 경기 노선 조회 getBusRouteListv2·getBusRouteStationListv2 |
-| `GET /health` | 서버 상태와 실제(live)/예시(mock) 여부 | 없음 |
+| `GET /health` | 서버 상태, 실제(live)/예시(mock) 여부, 오늘 지하철 API 호출 수(`subwayCallsToday`), 공개 주소를 거친 요청인지(`viaProxy`). 호출 제한을 받지 않습니다 | 없음 |
 
 - 응답의 `source`가 `mock`이면 예시 응답입니다.
 - `fetchedAt`은 공공 API에서 받아온 시각입니다. 캐시된 응답이면 그 시각이 그대로 옵니다.
 - `secondsToArrival`은 데이터 생성 시각(`recptnDt`) 이후 지난 시간을 요청 때마다 다시 빼서 줍니다. 캐시된 응답이어도 시간이 맞게 줄어듭니다.
 - 공공 API 오류는 502, 응답 지연은 504, 잘못된 요청은 400으로 돌려줍니다.
+- `/api`는 IP 하나당 60초에 120번까지 받습니다. 넘으면 429와 `Retry-After`(초)를 돌려줍니다. 서울 실시간 지하철 API는 하루 900번까지만 부르고, 넘으면 한국 시각 0시까지 503으로 답합니다. 설정은 [공개 주소 준비](../docs/public-release.md)를 보세요.
 - 정류장 찾기 3개는 서울·경기 중 한쪽만 실패하면 나머지를 돌려주고 `warnings`에 이유를 넣습니다 (예: 경기 API 활용신청 전). 앱은 이 문장을 화면에 보여 줍니다.
 
 ### 정류장 찾기에 필요한 활용신청

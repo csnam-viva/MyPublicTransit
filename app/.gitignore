@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 출시용 빌드 설정 (공개 서버 주소). config/release.example.json을 복사해 만듭니다.
+/config/release.json

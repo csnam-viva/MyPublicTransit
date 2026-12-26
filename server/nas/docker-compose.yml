@@ -12,4 +12,8 @@ services:
       ASPNETCORE_URLS: http://+:${RELAY_PORT:-7070}
       Transit__SeoulSubwayKey: ${Transit__SeoulSubwayKey:-}
       Transit__DataGoKrServiceKey: ${Transit__DataGoKrServiceKey:-}
+      # 공개 주소(Funnel) 호출 제한. 비우면 appsettings.json 기본값(IP당 60초에 120번, 지하철 하루 900번)
+      RateLimit__PermitLimit: ${RateLimit__PermitLimit:-120}
+      RateLimit__WindowSeconds: ${RateLimit__WindowSeconds:-60}
+      Transit__SubwayDailyLimit: ${Transit__SubwayDailyLimit:-900}
     restart: unless-stopped

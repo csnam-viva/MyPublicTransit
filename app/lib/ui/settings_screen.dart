@@ -210,8 +210,9 @@ class _ServerUrlFieldState extends ConsumerState<_ServerUrlField> {
 
   void _save() {
     final url = controller.text.trim().replaceAll(RegExp(r'/+$'), '');
-    if (!RegExp(r'^https?://').hasMatch(url)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('http:// 또는 https://로 시작해야 해요.')));
+    final problem = serverUrlProblem(url, requireHttps: AppSettings.requireHttps);
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
     ref.read(settingsProvider.notifier).update((v) => v.copyWith(serverUrl: url));
@@ -230,7 +231,7 @@ class _ServerUrlFieldState extends ConsumerState<_ServerUrlField> {
               child: TextField(
                 controller: controller,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: '서버 주소', hintText: 'http://192.168.0.10:5080'),
+                decoration: InputDecoration(labelText: '서버 주소', hintText: AppSettings.defaultServerUrl),
                 onSubmitted: (_) => _save(),
               ),
             ),
@@ -240,7 +241,9 @@ class _ServerUrlFieldState extends ConsumerState<_ServerUrlField> {
         ),
         const SizedBox(height: 6),
         Text(
-          '에뮬레이터는 ${AppSettings.defaultServerUrl}, 실제 휴대폰은 PC의 내부 IP 주소를 넣으세요.',
+          AppSettings.requireHttps
+              ? '기본 주소: ${AppSettings.defaultServerUrl}'
+              : '기본 ${AppSettings.defaultServerUrl}. 개발 중에는 PC 내부 IP나 NAS의 Tailscale 주소(http)도 쓸 수 있어요.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

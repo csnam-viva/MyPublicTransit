@@ -1,6 +1,8 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using MyPublicTransit.Relay;
@@ -13,8 +15,48 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<TransitOptions>(builder.Configuration.GetSection(TransitOptions.Section));
 var timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue($"{TransitOptions.Section}:TimeoutSeconds", 10));
 
+builder.Services.Configure<RateLimitOptions>(builder.Configuration.GetSection(RateLimitOptions.Section));
+
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<DailyQuota>();
+
+// Tailscale Funnel·Cloudflare Tunnel은 같은 컴퓨터(127.0.0.1)에서 요청을 넘겨주므로,
+// 그 경우에만 X-Forwarded-For를 믿고 실제 사용자 IP로 바꿉니다. (기본값이 loopback만 믿음)
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+});
+
+// IP 하나가 /api를 WindowSeconds 동안 PermitLimit번까지만 부를 수 있습니다. 넘으면 429.
+builder.Services.AddRateLimiter(o =>
+{
+    o.AddPolicy(RateLimitPolicy, ctx =>
+    {
+        var rl = ctx.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+        var key = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (rl.PermitLimit <= 0) return RateLimitPartition.GetNoLimiter(key);
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = rl.PermitLimit,
+            Window = TimeSpan.FromSeconds(Math.Max(1, rl.WindowSeconds)),
+            QueueLimit = 0,
+        });
+    });
+    o.OnRejected = async (c, ct) =>
+    {
+        var http = c.HttpContext;
+        if (c.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry))
+            http.Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString();
+        http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await http.RequestServices.GetRequiredService<IProblemDetailsService>().TryWriteAsync(new()
+        {
+            HttpContext = http,
+            ProblemDetails = { Status = 429, Title = "요청이 너무 많아요", Detail = "잠시 후 다시 시도하세요." },
+        });
+    };
+});
 builder.Services.AddHttpClient<LiveSubwaySource>(c =>
 {
     c.BaseAddress = new Uri(LiveSubwaySource.BaseAddress);
@@ -31,7 +73,8 @@ builder.Services.AddScoped(sp => new TransitService(
     mockSubway: sp.GetRequiredService<MockSubwaySource>(),
     liveBus: sp.GetRequiredService<LiveBusSource>(),
     mockBus: sp.GetRequiredService<MockBusSource>(),
-    sp.GetRequiredService<TimeProvider>()));
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<DailyQuota>()));
 
 builder.Services.AddTransient<LiveStopSource>();
 builder.Services.AddSingleton<MockStopSource>();
@@ -51,7 +94,9 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All));
 
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.UseRateLimiter();
 
 // 시작할 때 실제/예시 여부와 그 이유를 한 줄 남깁니다. 키 값은 남기지 않고 있음/없음만 씁니다.
 {
@@ -64,7 +109,7 @@ app.UseExceptionHandler();
         o.UseMock?.ToString() ?? "비움");
 }
 
-app.MapGet("/health", (TransitService svc, IOptions<TransitOptions> opt, IHostEnvironment env) => Results.Ok(new
+app.MapGet("/health", (HttpContext http, TransitService svc, IOptions<TransitOptions> opt, DailyQuota quota, IHostEnvironment env) => Results.Ok(new
 {
     status = "ok",
     subway = svc.SubwayMode,
@@ -74,9 +119,14 @@ app.MapGet("/health", (TransitService svc, IOptions<TransitOptions> opt, IHostEn
     subwayKey = KeyState(opt.Value.SeoulSubwayKey),
     busKey = KeyState(opt.Value.DataGoKrServiceKey),
     useMock = opt.Value.UseMock,
+    // 오늘(한국 시각) 실제 지하철 API를 부른 횟수와 하루 한도
+    subwayCallsToday = quota.UsedToday,
+    subwayDailyLimit = opt.Value.SubwayDailyLimit,
+    // Funnel·Tunnel을 거쳐 온 요청이면 true. false면 IP별 호출 제한이 모든 사용자를 한 IP로 셉니다. IP 값은 내보내지 않습니다.
+    viaProxy = http.Request.Headers.ContainsKey("X-Original-For") || http.Request.Headers.ContainsKey("X-Forwarded-For"),
 }));
 
-var api = app.MapGroup("/api");
+var api = app.MapGroup("/api").RequireRateLimiting(RateLimitPolicy);
 
 // 역별 도착 예정 열차. 예: /api/subway/강남
 api.MapGet("/subway/{station}", async (string station, TransitService svc, CancellationToken ct) =>
@@ -197,6 +247,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogg
         (int status, string title, string? detail) = ex switch
         {
             UpstreamException u => (StatusCodes.Status502BadGateway, $"공공 API 오류 ({u.Api})", u.Message),
+            QuotaExceededException q => (StatusCodes.Status503ServiceUnavailable, "오늘 조회 한도 초과", q.Message),
             ArgumentException a => (StatusCodes.Status400BadRequest, "잘못된 요청", a.Message),
             TaskCanceledException or TimeoutException => (StatusCodes.Status504GatewayTimeout, "공공 API 응답 지연", null),
             HttpRequestException => (StatusCodes.Status502BadGateway, "공공 API 연결 실패", null),
@@ -213,4 +264,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogg
     }
 }
 
-public partial class Program;
+public partial class Program
+{
+    internal const string RateLimitPolicy = "per-ip";
+}

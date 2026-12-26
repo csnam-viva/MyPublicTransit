@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 개발 중에는 PC나 NAS의 http 중계 서버(10.0.2.2:5080, Tailscale 100.x:7070 등)에 접속합니다.
+         출시용(release)에는 이 설정이 없어 https만 됩니다. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

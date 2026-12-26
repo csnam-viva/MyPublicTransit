@@ -22,6 +22,12 @@ public sealed class TransitOptions
 
     public int TimeoutSeconds { get; set; } = 10;
 
+    /// <summary>
+    /// 서울 실시간 지하철 API를 하루에 부를 최대 횟수. 인증키 하루 한도보다 조금 낮게 둡니다.
+    /// 넘으면 다음 날 0시(한국 시각)까지 503으로 답합니다. 0이면 세기만 하고 막지 않습니다.
+    /// </summary>
+    public int SubwayDailyLimit { get; set; } = 900;
+
     public bool MockSubway => UseMock ?? string.IsNullOrWhiteSpace(SeoulSubwayKey);
     public bool MockBus => UseMock ?? string.IsNullOrWhiteSpace(DataGoKrServiceKey);
 }

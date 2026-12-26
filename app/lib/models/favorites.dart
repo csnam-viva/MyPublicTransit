@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 import '../data/line_stations.dart';
 
 // 즐겨찾기와 설정. 휴대폰 안(SharedPreferences)에 JSON으로 저장합니다.
@@ -130,8 +132,13 @@ class AppSettings {
     this.returnFromHour = 14,
   });
 
-  /// 안드로이드 에뮬레이터에서 PC의 localhost는 10.0.2.2입니다.
-  static const defaultServerUrl = 'http://10.0.2.2:5080';
+  /// 기본 서버 주소. 출시용은 빌드할 때 넣습니다:
+  /// `flutter build appbundle --dart-define-from-file=config/release.json` (RELAY_URL 항목).
+  /// 넣지 않으면 개발용으로 안드로이드 에뮬레이터에서 PC의 localhost(10.0.2.2:5080)를 씁니다.
+  static const defaultServerUrl = String.fromEnvironment('RELAY_URL', defaultValue: 'http://10.0.2.2:5080');
+
+  /// 출시용(release) 빌드는 https 주소만 씁니다. http는 안드로이드 설정에서도 막혀 있습니다.
+  static const requireHttps = kReleaseMode;
 
   final String serverUrl;
   final int range; // 노선 그래프 전후 역 수 (3 또는 4)
@@ -157,10 +164,24 @@ class AppSettings {
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-    serverUrl: j['serverUrl'] as String? ?? defaultServerUrl,
+    serverUrl: _savedServerUrl(j['serverUrl'] as String?),
     range: j['range'] as int? ?? 3,
     refreshSeconds: j['refreshSeconds'] as int? ?? 30,
     walkMinutes: j['walkMinutes'] as int? ?? 5,
     returnFromHour: j['returnFromHour'] as int? ?? 14,
   );
+}
+
+/// 저장된 서버 주소. 출시용 빌드에서 예전에 넣은 http 주소가 남아 있으면 기본 주소로 돌립니다.
+String _savedServerUrl(String? saved) =>
+    saved == null || serverUrlProblem(saved, requireHttps: AppSettings.requireHttps) != null
+    ? AppSettings.defaultServerUrl
+    : saved;
+
+/// 서버 주소에 문제가 있으면 안내 문구, 없으면 null
+String? serverUrlProblem(String url, {required bool requireHttps}) {
+  if (requireHttps) {
+    return url.startsWith('https://') ? null : '출시용 앱은 https:// 주소만 쓸 수 있어요.';
+  }
+  return RegExp(r'^https?://').hasMatch(url) ? null : 'http:// 또는 https://로 시작해야 해요.';
 }

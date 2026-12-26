@@ -55,4 +55,17 @@ void main() {
     expect(s.refreshSeconds, 30);
     expect(s.serverUrl, AppSettings.defaultServerUrl);
   });
+
+  group('서버 주소 확인', () {
+    test('개발용은 http, https 모두 된다', () {
+      expect(serverUrlProblem('http://100.1.2.3:7070', requireHttps: false), isNull);
+      expect(serverUrlProblem('https://a.ts.net:10000', requireHttps: false), isNull);
+      expect(serverUrlProblem('a.ts.net', requireHttps: false), isNotNull);
+    });
+
+    test('출시용은 https만 된다', () {
+      expect(serverUrlProblem('https://a.ts.net:10000', requireHttps: true), isNull);
+      expect(serverUrlProblem('http://100.1.2.3:7070', requireHttps: true), contains('https://'));
+    });
+  });
 }
