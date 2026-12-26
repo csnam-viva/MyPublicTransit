@@ -122,3 +122,46 @@ String displayTrainNo(String line, String trainNo) {
   }
   return trainNo;
 }
+
+/// 일반 노선에서 이 방향 열차가 가는 끝역 이름. 순환선은 null.
+String? directionEnd(LineInfo line, String direction) {
+  if (line.isLoop) return null;
+  return movesForward(line, direction) ? line.stations.last.name : line.stations.first.name;
+}
+
+/// 방향 탭 이름: 일반 노선은 "인천 방면", 순환선은 "내선순환"
+String directionTabLabel(LineInfo line, String direction) =>
+    line.isLoop ? directionTitle(direction) : '${directionEnd(line, direction)} 방면';
+
+/// 노선 전체를 열차가 달리는 순서(위 → 아래)로 돌려줍니다.
+/// 순환선은 [station]이 가운데 오게 한 바퀴를 펼칩니다.
+List<LineStation> travelOrder(LineInfo line, String direction, {String? station}) {
+  final list = movesForward(line, direction) ? line.stations : line.stations.reversed.toList();
+  if (!line.isLoop || station == null) return list;
+  final key = stationKey(officialStation(station));
+  final idx = list.indexWhere((s) => s.key == key);
+  if (idx < 0) return list;
+  final n = list.length;
+  final start = idx - n ~/ 2;
+  return [for (var k = 0; k < n; k++) list[((start + k) % n + n) % n]];
+}
+
+/// 도착 정보를 나눌 두 방향. 순서표가 있으면 그 노선의 방향,
+/// 없으면 열차 방향에 내선·외선이 보이면 순환 방향, 아니면 상행·하행.
+List<String> directionPairFor(LineInfo? line, Iterable<String> seen) {
+  if (line != null) return lineDirections(line);
+  return seen.any((d) => d == '내선' || d == '외선') ? const ['내선', '외선'] : const ['상행', '하행'];
+}
+
+/// 즐겨찾기에 고른 방향의 도착 예정 열차를 방향별로 묶습니다 (빈 방향도 넣습니다).
+List<({String direction, List<SubwayArrival> trains})> arrivalsByChosenDirection(
+  List<SubwayArrival> trains,
+  LineInfo? line,
+  DirectionFilter filter,
+) {
+  final pair = directionPairFor(line, trains.map((t) => t.direction));
+  return [
+    for (final d in filterDirections(pair, filter))
+      (direction: d, trains: trains.where((t) => t.direction == d).toList()),
+  ];
+}

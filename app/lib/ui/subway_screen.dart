@@ -9,6 +9,7 @@ import '../state/providers.dart';
 import 'common.dart';
 import 'alert_sheet.dart';
 import 'favorites_editor.dart';
+import 'line_full_screen.dart';
 import 'line_graph.dart';
 
 /// 2. 지하철 역 상세: 전후 3~4역 노선 그래프, 도착 예정·출발한 열차
@@ -101,9 +102,11 @@ class _StationDetail extends ConsumerWidget {
     // 순서표가 있는 노선만 열차 위치를 부릅니다 (하루 호출 한도 절약).
     final positions = lineInfo == null ? null : ref.watch(trainPositionsProvider(fav.line));
 
-    final arrivingTrains = arrivals.hasValue
+    final lineTrains = arrivals.hasValue
         ? arrivals.requireValue.trains.where((t) => t.lineName.isEmpty || t.lineName == fav.line).toList()
         : <SubwayArrival>[];
+    // 도착 예정도 즐겨찾기에 고른 방향만, 방향별로 묶어서
+    final arrivalGroups = arrivalsByChosenDirection(lineTrains, lineInfo, fav.directions);
     final selected = officialStation(fav.station);
 
     // 방향별 그래프 데이터
@@ -153,12 +156,21 @@ class _StationDetail extends ConsumerWidget {
                   builder: (_) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // 그래프를 누르면 그 방향으로 노선 전체 화면
                       for (final g in graphs)
-                        LineGraph(
-                          stations: g.stations,
-                          selected: selected,
-                          trains: g.trains,
-                          title: '${directionTitle(g.dir)} · ${g.stations.last.name} 방면',
+                        InkWell(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => LineFullScreen(line: fav.line, station: fav.station, direction: g.dir),
+                            ),
+                          ),
+                          child: LineGraph(
+                            stations: g.stations,
+                            selected: selected,
+                            trains: g.trains,
+                            title: '${directionTitle(g.dir)} · ${g.stations.last.name} 방면',
+                          ),
                         ),
                     ],
                   ),
@@ -171,6 +183,7 @@ class _StationDetail extends ConsumerWidget {
             children: [
               _Legend(color: Theme.of(context).colorScheme.primary, text: '이 역으로 오는 열차'),
               _Legend(color: Theme.of(context).colorScheme.outlineVariant, text: '지나간 열차'),
+              if (graphs.isNotEmpty) Text('그래프를 누르면 노선 전체를 볼 수 있어요', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -184,7 +197,7 @@ class _StationDetail extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: AsyncView(
             value: arrivals,
-            builder: (data) => arrivingTrains.isEmpty
+            builder: (data) => lineTrains.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(8),
                     // 역 전체에 열차가 하나도 없으면 역 이름이 API와 다를 가능성이 큽니다.
@@ -195,8 +208,21 @@ class _StationDetail extends ConsumerWidget {
                     ),
                   )
                 : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final t in arrivingTrains) _ArrivalTile(train: t, station: fav.station, line: fav.line),
+                      for (final g in arrivalGroups) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          child: Text(
+                            _groupTitle(lineInfo, fav.station, g.direction, g.trains),
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                        if (g.trains.isEmpty)
+                          const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 4), child: Text('이 방향 도착 예정 열차가 없어요.'))
+                        else
+                          for (final t in g.trains) _ArrivalTile(train: t, station: fav.station, line: fav.line),
+                      ],
                     ],
                   ),
           ),
@@ -223,6 +249,13 @@ class _StationDetail extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// 도착 예정 묶음 제목: "내선순환 · 교대 방면". 순서표가 없으면 열차의 방면 정보를 씁니다.
+String _groupTitle(LineInfo? line, String station, String direction, List<SubwayArrival> trains) {
+  final next = line == null ? null : directionWindow(line, station, direction, before: 0)?.last.name;
+  final towards = next ?? (trains.isEmpty ? null : trains.first.towards);
+  return towards == null ? directionTitle(direction) : '${directionTitle(direction)} · $towards 방면';
 }
 
 class _ArrivalTile extends ConsumerWidget {
