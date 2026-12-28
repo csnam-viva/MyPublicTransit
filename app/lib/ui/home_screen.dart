@@ -9,6 +9,7 @@ import '../models/favorites.dart';
 import '../models/transit.dart';
 import '../state/providers.dart';
 import 'alert_sheet.dart';
+import 'bus_route_screen.dart';
 import 'common.dart';
 
 /// 1. 홈: 출근·퇴근 그룹, 지하철 양방향 다음 열차 2대, 내 버스, "지금 나가면"
@@ -17,15 +18,24 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final groups = ref.watch(favoritesProvider);
+    final groups = ref.watch(favoritesProvider).where((g) => !g.isPinned).toList();
     final active = ref.watch(activeGroupProvider);
+    final pinned = ref.watch(pinnedGroupProvider);
+    // 즐겨찾기에 이미 있는 항목은 출근·퇴근 묶음에서 한 번 더 그리지 않습니다.
+    final groupItems = active.items.where((i) => !pinned.items.any((p) => p.key == i.key)).toList();
+    final shown = [...pinned.items, ...groupItems];
 
-    // 지금 그룹의 역·정류장만 바로 다시 받습니다.
+    // 화면에 보이는 역·정류장만 바로 다시 받습니다.
     Future<void> refresh() => refreshNow(
       ref,
-      stations: active.items.whereType<SubwayFavorite>().map((f) => f.station).toSet(),
-      stops: active.items.whereType<BusFavorite>().map((f) => (region: f.region, stationId: f.stationId)),
+      stations: shown.whereType<SubwayFavorite>().map((f) => f.station).toSet(),
+      stops: shown.whereType<BusFavorite>().map((f) => (region: f.region, stationId: f.stationId)),
     );
+
+    Widget card(FavoriteItem item) => switch (item) {
+      SubwayFavorite f => SubwayHomeCard(fav: f),
+      BusFavorite f => BusHomeCard(fav: f),
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -37,6 +47,13 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
+            RefreshBar(onRefresh: refresh),
+            const AlertList(),
+            if (pinned.items.isNotEmpty) ...[
+              const SectionTitle('즐겨찾기'),
+              for (final item in pinned.items) card(item),
+              const SizedBox(height: 8),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Align(
@@ -49,15 +66,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            RefreshBar(onRefresh: refresh),
-            const AlertList(),
             if (active.items.isEmpty)
               EmptyHint('${active.name} 그룹에 역이나 정류장이 없어요.', onGo: () => ref.read(tabProvider.notifier).go(3)),
-            for (final item in active.items)
-              switch (item) {
-                SubwayFavorite f => SubwayHomeCard(fav: f),
-                BusFavorite f => BusHomeCard(fav: f),
-              },
+            for (final item in groupItems) card(item),
           ],
         ),
       ),
@@ -271,7 +282,14 @@ class BusHomeCard extends ConsumerWidget {
                       : data.routes.where((r) => fav.routes.contains(r.routeName)).toList();
                   if (routes.isEmpty) return const Text('내 버스 도착 정보가 없어요.');
                   return Column(
-                    children: [for (final r in routes) _BusRow(route: r, walkMinutes: walk)],
+                    children: [
+                      for (final r in routes)
+                        // 노선을 누르면 노선지도
+                        InkWell(
+                          onTap: () => openBusRoute(context, fav, r),
+                          child: _BusRow(route: r, walkMinutes: walk),
+                        ),
+                    ],
                   );
                 },
               ),

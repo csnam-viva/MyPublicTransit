@@ -27,7 +27,7 @@ List<FavoriteGroup> loadFavorites(SharedPreferences p) {
   if (raw == null) return FavoriteGroup.defaults();
   try {
     final list = (jsonDecode(raw) as List).whereType<Map<String, dynamic>>().map(FavoriteGroup.fromJson).toList();
-    return list.isEmpty ? FavoriteGroup.defaults() : list;
+    return list.isEmpty ? FavoriteGroup.defaults() : FavoriteGroup.withPinned(list);
   } catch (_) {
     return FavoriteGroup.defaults();
   }

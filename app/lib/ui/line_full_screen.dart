@@ -51,6 +51,13 @@ class _LineFullScreenState extends ConsumerState<LineFullScreen> {
             direction,
             selIdx < 0 ? stations.length : selIdx,
             label: (no) => displayTrainNo(line, no),
+            eta: arrivals.hasValue
+                ? etaByTrain(
+                    line,
+                    arrivals.requireValue.trains.where((t) => t.lineName.isEmpty || t.lineName == line),
+                    direction: direction,
+                  )
+                : null,
           )
         : const <GraphTrain>[];
     final coming = arrivals.hasValue
@@ -293,8 +300,21 @@ class _TrainLabels extends StatelessWidget {
                 border: Border.all(color: t.arriving ? theme.colorScheme.primary : theme.colorScheme.outlineVariant),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
-                '${t.trainNo}\n${t.position?.destination ?? ''}행${t.position?.isExpress == true ? ' 급' : ''}',
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text:
+                          '${t.trainNo}\n${t.position?.destination ?? ''}행${t.position?.isExpress == true ? ' 급' : ''}',
+                    ),
+                    // 고른 역까지 남은 시간
+                    if (t.etaText != null)
+                      TextSpan(
+                        text: '\n${t.etaText}',
+                        style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
+                      ),
+                  ],
+                ),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.labelSmall,
               ),

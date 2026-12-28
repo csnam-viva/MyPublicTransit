@@ -59,6 +59,10 @@ class RelayApi {
     }),
   );
 
+  /// 노선지도: 노선의 정류장 전체
+  Future<RouteStops> routeStops(String region, String routeId) async =>
+      RouteStops.fromJson(await _get('/api/bus/routes/$region/$routeId/stops'));
+
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async {
     try {
       final res = await _dio.get<Map<String, dynamic>>(path, queryParameters: query);
@@ -89,6 +93,8 @@ class RelayException implements Exception {
       _ when status == 502 => RelayException('공공 API 오류: ${detail ?? '알 수 없음'}'),
       _ when status == 504 => RelayException('공공 API 응답이 늦어요.'),
       _ when status == 400 => RelayException(detail ?? '잘못된 요청이에요.'),
+      _ when status == 429 => RelayException('요청이 너무 많아요. 잠시 후 다시 시도하세요.'),
+      _ when status == 503 => RelayException(detail ?? '오늘 조회 한도를 넘었어요.'),
       _ => RelayException('서버 오류${status != null ? ' ($status)' : ''}'),
     };
   }

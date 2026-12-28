@@ -21,6 +21,33 @@ Future<bool> addSubwayFlow(BuildContext context, WidgetRef ref, {required Set<St
   return true;
 }
 
+/// 즐겨찾기 수정 창을 열고, 고친 내용으로 바꿉니다. 들어 있던 그룹이 처음에 골라져 있습니다. 바꿨으면 true.
+Future<bool> editFavoriteFlow(BuildContext context, WidgetRef ref, FavoriteItem item) async {
+  final groups = ref.read(favoritesProvider);
+  final memberOf = {
+    for (final g in groups)
+      if (g.items.any((i) => i.key == item.key)) g.id,
+  };
+  final r = await showDialog<AddedFavorite>(
+    context: context,
+    builder: (_) => switch (item) {
+      SubwayFavorite f => AddSubwayDialog(groups: groups, initialGroupIds: memberOf, initial: f),
+      BusFavorite f => AddBusDialog(groups: groups, initialGroupIds: memberOf, initial: f),
+    },
+  );
+  if (r == null) return false;
+  ref.read(favoritesProvider.notifier).replaceItem(item, r.item, r.groupIds);
+  // 지하철·버스 탭에서 보고 있던 항목이면 고친 것으로 계속 봅니다.
+  switch (r.item) {
+    case SubwayFavorite f when ref.read(selectedSubwayProvider)?.key == item.key:
+      ref.read(selectedSubwayProvider.notifier).select(f);
+    case BusFavorite f when ref.read(selectedBusProvider)?.key == item.key:
+      ref.read(selectedBusProvider.notifier).select(f);
+    default:
+  }
+  return true;
+}
+
 /// 버스 정류장 추가 창 (번호를 직접 넣기)
 Future<bool> addBusFlow(
   BuildContext context,
@@ -84,19 +111,23 @@ class _GroupChips extends StatelessWidget {
 
 /// 지하철역 추가
 class AddSubwayDialog extends StatefulWidget {
-  const AddSubwayDialog({super.key, required this.groups, required this.initialGroupIds});
+  const AddSubwayDialog({super.key, required this.groups, required this.initialGroupIds, this.initial});
   final List<FavoriteGroup> groups;
   final Set<String> initialGroupIds;
+
+  /// 수정할 때 원래 값
+  final SubwayFavorite? initial;
 
   @override
   State<AddSubwayDialog> createState() => _AddSubwayDialogState();
 }
 
 class _AddSubwayDialogState extends State<AddSubwayDialog> {
-  final name = TextEditingController();
-  String line = '2호선';
-  DirectionFilter dir = DirectionFilter.both;
+  late final name = TextEditingController(text: widget.initial?.station ?? '');
+  late String line = widget.initial?.line ?? '2호선';
+  late DirectionFilter dir = widget.initial?.directions ?? DirectionFilter.both;
   late Set<String> groupIds = {...widget.initialGroupIds};
+  bool get editing => widget.initial != null;
 
   @override
   void dispose() {
@@ -111,7 +142,7 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
     final plain = typed.length > 2 && typed.endsWith('역') ? typed.substring(0, typed.length - 1) : typed;
     final official = officialStation(typed);
     return AlertDialog(
-      title: const Text('지하철역 추가'),
+      title: Text(editing ? '지하철역 수정' : '지하철역 추가'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -129,7 +160,7 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: line,
+              initialValue: lineNames.contains(line) ? line : null,
               decoration: const InputDecoration(labelText: '노선'),
               items: [for (final l in lineNames) DropdownMenuItem(value: l, child: Text(l))],
               onChanged: (v) => setState(() => line = v ?? line),
@@ -169,7 +200,7 @@ class _AddSubwayDialogState extends State<AddSubwayDialog> {
                     groupIds: groupIds,
                   ));
                 },
-          child: const Text('추가'),
+          child: Text(editing ? '저장' : '추가'),
         ),
       ],
     );
@@ -184,21 +215,26 @@ class AddBusDialog extends StatefulWidget {
     required this.initialGroupIds,
     this.initialId,
     this.initialName,
+    this.initial,
   });
   final List<FavoriteGroup> groups;
   final Set<String> initialGroupIds;
   final String? initialId;
   final String? initialName;
 
+  /// 수정할 때 원래 값
+  final BusFavorite? initial;
+
   @override
   State<AddBusDialog> createState() => _AddBusDialogState();
 }
 
 class _AddBusDialogState extends State<AddBusDialog> {
-  late final id = TextEditingController(text: widget.initialId ?? '');
-  late final name = TextEditingController(text: widget.initialName ?? '');
-  final routes = TextEditingController();
-  String region = 'seoul';
+  late final id = TextEditingController(text: widget.initial?.stationId ?? widget.initialId ?? '');
+  late final name = TextEditingController(text: widget.initial?.name ?? widget.initialName ?? '');
+  late final routes = TextEditingController(text: widget.initial?.routes.join(', ') ?? '');
+  late String region = widget.initial?.region ?? 'seoul';
+  bool get editing => widget.initial != null;
   late Set<String> groupIds = {...widget.initialGroupIds};
 
   @override
@@ -211,7 +247,7 @@ class _AddBusDialogState extends State<AddBusDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('버스 정류장 추가'),
+    title: Text(editing ? '버스 정류장 수정' : '버스 정류장 추가'),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -260,7 +296,7 @@ class _AddBusDialogState extends State<AddBusDialog> {
                   groupIds: groupIds,
                 ));
               },
-        child: const Text('추가'),
+        child: Text(editing ? '저장' : '추가'),
       ),
     ],
   );

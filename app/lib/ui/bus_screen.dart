@@ -6,6 +6,7 @@ import '../models/favorites.dart';
 import '../models/transit.dart';
 import '../state/providers.dart';
 import 'alert_sheet.dart';
+import 'bus_route_screen.dart';
 import 'common.dart';
 import 'favorites_editor.dart';
 
@@ -164,39 +165,44 @@ class _RouteCard extends ConsumerWidget {
         .any((a) => a.kind == 'bus' && a.stationKey == fav.key && a.targetKey == route.routeName);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(route.routeName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                if (route.direction != null && route.direction!.isNotEmpty)
-                  Expanded(child: Text('${route.direction} 방면', style: theme.textTheme.bodySmall))
-                else
-                  const Spacer(),
-                if (first != null)
-                  IconButton(
-                    tooltip: '도착 알림',
-                    icon: Icon(hasAlert ? Icons.notifications_active : Icons.notifications_none),
-                    onPressed: () => showAlertSheet(
-                      context,
-                      ref,
-                      kind: 'bus',
-                      stationKey: fav.key,
-                      targetKey: route.routeName,
-                      title: '${route.routeName}번 (${fav.name.isEmpty ? fav.stationId : fav.name})',
-                      secondsToArrival: first.secondsToArrival,
+      clipBehavior: Clip.antiAlias,
+      // 노선을 누르면 노선지도
+      child: InkWell(
+        onTap: () => openBusRoute(context, fav, route),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(route.routeName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  const SizedBox(width: 8),
+                  if (route.direction != null && route.direction!.isNotEmpty)
+                    Expanded(child: Text('${route.direction} 방면', style: theme.textTheme.bodySmall))
+                  else
+                    const Spacer(),
+                  if (first != null)
+                    IconButton(
+                      tooltip: '도착 알림',
+                      icon: Icon(hasAlert ? Icons.notifications_active : Icons.notifications_none),
+                      onPressed: () => showAlertSheet(
+                        context,
+                        ref,
+                        kind: 'bus',
+                        stationKey: fav.key,
+                        targetKey: route.routeName,
+                        title: '${route.routeName}번 (${fav.name.isEmpty ? fav.stationId : fav.name})',
+                        secondsToArrival: first.secondsToArrival,
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (route.buses.isEmpty) const Text('도착 정보 없음'),
-            for (final (i, b) in route.buses.take(2).indexed) _BusLine(bus: b, first: i == 0),
-          ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (route.buses.isEmpty) const Text('도착 정보 없음'),
+              for (final (i, b) in route.buses.take(2).indexed) _BusLine(bus: b, first: i == 0),
+            ],
+          ),
         ),
       ),
     );

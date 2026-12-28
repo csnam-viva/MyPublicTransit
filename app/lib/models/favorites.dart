@@ -87,8 +87,18 @@ class BusFavorite extends FavoriteItem {
 
 class FavoriteGroup {
   const FavoriteGroup({required this.id, required this.name, required this.items});
-  final String id; // "commute" 또는 "return"
+  final String id; // "commute", "return", "pinned"
   final String name;
+
+  /// 홈 맨 위에 시간과 상관없이 늘 보이는 "즐겨찾기" 묶음 (편집 화면의 별 버튼)
+  static const pinnedId = 'pinned';
+  static const pinned = FavoriteGroup(id: pinnedId, name: '즐겨찾기', items: []);
+
+  bool get isPinned => id == pinnedId;
+
+  /// 예전에 저장한 목록에 즐겨찾기 묶음이 없으면 맨 뒤에 붙입니다.
+  static List<FavoriteGroup> withPinned(List<FavoriteGroup> groups) =>
+      groups.any((g) => g.isPinned) ? groups : [...groups, pinned];
   final List<FavoriteItem> items;
 
   FavoriteGroup copyWith({List<FavoriteItem>? items}) => FavoriteGroup(id: id, name: name, items: items ?? this.items);
@@ -120,6 +130,7 @@ class FavoriteGroup {
       name: '퇴근',
       items: [SubwayFavorite(station: '역삼', line: '2호선')],
     ),
+    FavoriteGroup.pinned,
   ];
 }
 

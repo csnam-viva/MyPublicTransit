@@ -120,3 +120,32 @@ public class StopFinderTests(WebApplicationFactory<Program> factory) : IClassFix
         Assert.Equal(["B", "A", "A"], stops.Select(s => s.Stop.Direction!).ToArray());
     }
 }
+
+public class RouteStopsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+{
+    private HttpClient Client => factory.WithWebHostBuilder(b => b.UseSetting("Transit:UseMock", "true")).CreateClient();
+
+    [Fact]
+    public async Task 서울_노선의_정류장을_순서대로()
+    {
+        var json = await Client.GetFromJsonAsync<JsonElement>("/api/bus/routes/seoul/100100025/stops");
+        var stops = json.GetProperty("stops").EnumerateArray().ToList();
+        Assert.Equal(4, stops.Count);
+        Assert.Equal([40, 41, 42, 43], stops.Select(s => s.GetProperty("seq").GetInt32()));
+        Assert.Equal("22009", stops[1].GetProperty("stop").GetProperty("id").GetString());
+        Assert.True(stops[1].GetProperty("isTurn").GetBoolean());
+    }
+
+    [Fact]
+    public async Task 경기_노선도_된다()
+    {
+        var json = await Client.GetFromJsonAsync<JsonElement>("/api/bus/routes/gyeonggi/234000026/stops");
+        Assert.Equal(4, json.GetProperty("stops").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("/api/bus/routes/busan/1/stops")]
+    [InlineData("/api/bus/routes/seoul/12a/stops")]
+    public async Task 잘못된_요청은_400(string url) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client.GetAsync(url)).StatusCode);
+}

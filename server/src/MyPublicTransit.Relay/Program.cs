@@ -177,6 +177,13 @@ api.MapGet("/bus/routes/search", async (string? q, double? lat, double? lng, Sto
     return Results.Ok(await svc.SearchRoutesAsync(q, lat, lng, ct));
 });
 
+// 노선지도: 노선의 정류장 전체를 순서대로. 예: /api/bus/routes/seoul/100100025/stops
+api.MapGet("/bus/routes/{region}/{routeId}/stops", async (string region, string routeId, StopFinderService svc, CancellationToken ct) =>
+{
+    if (routeId.Length is 0 or > 15 || !routeId.All(char.IsAsciiDigit)) return Results.BadRequest("노선 ID는 숫자만 넣습니다.");
+    return Results.Ok(await svc.RouteStopsAsync(region.ToLowerInvariant(), routeId, ct));
+});
+
 // 정류장 버스 도착. 예: /api/bus/22009?routes=146,341  /api/bus/200000150?region=gyeonggi
 api.MapGet("/bus/{stationId}", async (string stationId, string? region, string? routes, TransitService svc, CancellationToken ct) =>
 {

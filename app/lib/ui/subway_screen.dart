@@ -125,6 +125,7 @@ class _StationDetail extends ConsumerWidget {
             d,
             sel,
             label: (no) => displayTrainNo(fav.line, no),
+            eta: etaByTrain(fav.line, lineTrains, direction: d),
           ),
         ));
       }

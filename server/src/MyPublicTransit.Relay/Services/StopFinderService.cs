@@ -111,6 +111,20 @@ public sealed class StopFinderService(
         return new(Source, result, warnings);
     }
 
+    /// <summary>노선지도용: 노선의 정류장 전체를 순서대로 (하루 캐시). 노선 검색과 같은 캐시를 씁니다.</summary>
+    public async Task<RouteStopsResponse> RouteStopsAsync(string region, string routeId, CancellationToken ct)
+    {
+        var stops = region switch
+        {
+            "seoul" => StopParser.SeoulRouteStops(
+                await Cached($"route-stops:seoul:{routeId}", StaticTtl, () => Src.SeoulRouteStopsAsync(routeId, ct))),
+            "gyeonggi" => StopParser.GyeonggiRouteStops(
+                await Cached($"route-stops:gg:{routeId}", StaticTtl, () => Src.GyeonggiRouteStopsAsync(routeId, ct))),
+            _ => throw new ArgumentException("region은 seoul 또는 gyeonggi만 됩니다."),
+        };
+        return new(Source, region, routeId, stops.Select(s => new RouteStopItem(s.Seq, s.IsTurn, s.Stop)).ToList());
+    }
+
     // 같은 번호가 먼저, 그다음 번호로 시작하는 노선, 최대 5개
     private static IEnumerable<StopParser.SeoulRoute> Best(List<StopParser.SeoulRoute> routes, string q) =>
         routes.OrderBy(r => r.Name == q ? 0 : r.Name.StartsWith(q, StringComparison.Ordinal) ? 1 : 2)

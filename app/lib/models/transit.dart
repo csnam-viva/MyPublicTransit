@@ -308,3 +308,33 @@ class RouteSearchResult {
     warnings: _strings(j['warnings']),
   );
 }
+
+/// 노선지도의 정류장 한 곳
+class RouteStopItem {
+  const RouteStopItem({required this.seq, required this.isTurn, required this.stop});
+  final int seq;
+  final bool isTurn; // 회차 정류장
+  final BusStop stop;
+
+  factory RouteStopItem.fromJson(Map<String, dynamic> j) => RouteStopItem(
+    seq: _int(j['seq']) ?? 0,
+    isTurn: j['isTurn'] == true,
+    stop: BusStop.fromJson(j['stop'] is Map<String, dynamic> ? j['stop'] as Map<String, dynamic> : const {}),
+  );
+}
+
+/// 노선지도: 노선의 정류장 전체 (순서대로)
+class RouteStops {
+  const RouteStops({required this.source, required this.region, required this.routeId, required this.stops});
+  final String source;
+  final String region;
+  final String routeId;
+  final List<RouteStopItem> stops;
+
+  factory RouteStops.fromJson(Map<String, dynamic> j) => RouteStops(
+    source: _str(j['source']),
+    region: _str(j['region']),
+    routeId: _str(j['routeId']),
+    stops: _list(j['stops']).map(RouteStopItem.fromJson).toList()..sort((a, b) => a.seq.compareTo(b.seq)),
+  );
+}

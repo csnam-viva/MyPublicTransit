@@ -107,6 +107,7 @@ class FakeApi extends RelayApi {
       'routes': [
         {
           'routeName': '146',
+          'routeId': '100100025',
           'direction': '상계주공7단지',
           'buses': [
             {'message': '3분후[1번째 전]', 'secondsToArrival': 180, 'stopsAway': 1, 'isLowFloor': true, 'congestion': '여유'},
@@ -120,6 +121,31 @@ class FakeApi extends RelayApi {
             {'message': '5분후', 'secondsToArrival': 300, 'congestion': '보통'},
           ],
         },
+      ],
+    });
+  }
+
+  int routeStopsCalls = 0;
+
+  @override
+  Future<RouteStops> routeStops(String region, String routeId) async {
+    routeStopsCalls++;
+    Map<String, dynamic> stop(int seq, String id, String name, String dir, {bool turn = false}) => {
+      'seq': seq,
+      'isTurn': turn,
+      'stop': {'region': 'seoul', 'id': id, 'name': name, 'number': id, 'direction': dir},
+    };
+    return RouteStops.fromJson({
+      'source': 'mock',
+      'region': region,
+      'routeId': routeId,
+      'stops': [
+        stop(38, '22013', '역삼역', '상계주공7단지'),
+        stop(39, '22012', '신논현역', '상계주공7단지'),
+        stop(40, '22010', '논현역', '상계주공7단지'),
+        stop(41, '22009', '강남역.신분당선', '상계주공7단지'),
+        stop(42, '22008', '강남역', '상계주공7단지', turn: true),
+        stop(43, '22009', '강남역.신분당선', '덕은동'),
       ],
     });
   }

@@ -5,7 +5,8 @@ import '../models/favorites.dart';
 import '../state/providers.dart';
 import 'add_favorite.dart';
 
-/// 지하철·버스 탭의 편집 화면: 출근·퇴근 칩으로 그룹을 바꾸고, 휴지통으로 지우고, 아래 버튼으로 추가합니다.
+/// 지하철·버스 탭의 편집 화면: 별로 홈 즐겨찾기에 넣고, 출근·퇴근 칩으로 그룹을 바꾸고,
+/// 연필로 고치고, 휴지통으로 지우고, 아래 버튼으로 추가합니다.
 class FavoritesEditor extends ConsumerWidget {
   const FavoritesEditor({super.key, required this.subway});
 
@@ -18,6 +19,8 @@ class FavoritesEditor extends ConsumerWidget {
     final active = ref.watch(activeGroupProvider);
     final items = subway ? ref.watch(allSubwayFavoritesProvider) : ref.watch(allBusFavoritesProvider);
     final notifier = ref.read(favoritesProvider.notifier);
+    final pinned = ref.watch(pinnedGroupProvider);
+    final chipGroups = groups.where((g) => !g.isPinned).toList();
     final theme = Theme.of(context);
 
     return ListView(
@@ -25,7 +28,7 @@ class FavoritesEditor extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text('칩을 눌러 출근·퇴근 그룹에 넣거나 빼고, 휴지통으로 지웁니다.', style: theme.textTheme.bodySmall),
+          child: Text('별을 누르면 홈 맨 위 즐겨찾기에 늘 보여요. 칩으로 출근·퇴근 그룹에 넣거나 빼고, 연필로 고칩니다.', style: theme.textTheme.bodySmall),
         ),
         if (items.isEmpty)
           Padding(padding: const EdgeInsets.all(16), child: Text(subway ? '즐겨찾기한 지하철역이 없어요.' : '즐겨찾기한 버스 정류장이 없어요.')),
@@ -48,7 +51,7 @@ class FavoritesEditor extends ConsumerWidget {
                         Wrap(
                           spacing: 6,
                           children: [
-                            for (final g in groups)
+                            for (final g in chipGroups)
                               FilterChip(
                                 label: Text(g.name),
                                 visualDensity: VisualDensity.compact,
@@ -59,6 +62,24 @@ class FavoritesEditor extends ConsumerWidget {
                         ),
                       ],
                     ),
+                  ),
+                  Builder(
+                    builder: (context) {
+                      final starred = pinned.items.any((i) => i.key == item.key);
+                      return IconButton(
+                        tooltip: starred ? '홈 즐겨찾기에서 빼기' : '홈 즐겨찾기에 넣기',
+                        icon: Icon(
+                          starred ? Icons.star : Icons.star_border,
+                          color: starred ? Colors.amber.shade700 : null,
+                        ),
+                        onPressed: () => notifier.togglePinned(item),
+                      );
+                    },
+                  ),
+                  IconButton(
+                    tooltip: '수정',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => editFavoriteFlow(context, ref, item),
                   ),
                   IconButton(
                     tooltip: '삭제',

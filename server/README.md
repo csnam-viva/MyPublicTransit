@@ -64,6 +64,7 @@ Windows 방화벽이 물으면 "개인 네트워크"만 허용하세요. 앱 설
 | `GET /api/bus/stops/nearby?lat=&lng=&radius=500` | 앱의 지도 화면용 주변 정류장 (서울+경기, 거리순, 최대 40곳). 위치는 약 100m 단위로 줄여 10분 캐시 | 서울 getStationByPos + 경기 정류소 조회 getBusStationAroundListv2 |
 | `GET /api/bus/stops/search?q=강남역` | 정류장 이름, 또는 서울 표지판 번호 5자리로 찾기 (하루 캐시) | 서울 getStationByName (번호는 getStationByUid) + 경기 getBusStationListv2 |
 | `GET /api/bus/routes/search?q=146&lat=&lng=` | 버스 번호로 노선 찾기(지역별 최대 5개). 위치를 주면 방면별로 가장 가까운 정류장 (하루 캐시) | 서울 노선정보조회 getBusRouteList·getStaionByRoute + 경기 노선 조회 getBusRouteListv2·getBusRouteStationListv2 |
+| `GET /api/bus/routes/{seoul\|gyeonggi}/{노선ID}/stops` | 노선지도용 노선 정류장 전체(순서, 회차 여부). 노선 ID는 버스 도착 응답의 `routeId` (하루 캐시) | 서울 getStaionByRoute, 경기 getBusRouteStationListv2 (정류장 찾기와 같은 활용신청) |
 | `GET /health` | 서버 상태, 실제(live)/예시(mock) 여부, 오늘 지하철 API 호출 수(`subwayCallsToday`), 공개 주소를 거친 요청인지(`viaProxy`). 호출 제한을 받지 않습니다 | 없음 |
 
 - 응답의 `source`가 `mock`이면 예시 응답입니다.

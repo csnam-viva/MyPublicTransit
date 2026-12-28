@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/line_stations.dart';
+import '../logic/commute.dart';
 import '../models/transit.dart';
 
 /// 그래프에 올릴 열차 한 대
 class GraphTrain {
-  const GraphTrain({required this.trainNo, required this.slot, required this.arriving, this.position});
+  const GraphTrain({required this.trainNo, required this.slot, required this.arriving, this.position, this.etaSeconds});
   final String trainNo;
+
+  /// 고른 역까지 남은 초 (도착 정보에 같은 열차가 있을 때만)
+  final int? etaSeconds;
+
+  /// "3분", "곧 도착". 모르면 null
+  String? get etaText => etaSeconds == null ? null : arrivalText(etaSeconds, '');
 
   /// 왼쪽부터 0, 1, 2 … 역 칸. 0.5 단위로 역 사이에 놓입니다.
   final double slot;
@@ -27,6 +34,7 @@ List<GraphTrain> placeDirectionTrains(
   String direction,
   int selected, {
   String Function(String trainNo)? label,
+  Map<String, int>? eta,
 }) {
   // 역 ID가 있으면 ID로, 없으면(2호선 외 노선) 역 이름으로 맞춥니다.
   final byId = {
@@ -45,8 +53,16 @@ List<GraphTrain> placeDirectionTrains(
       _ => 0.0, // 진입·도착
     };
     final slot = (i + offset).clamp(0.0, stations.length - 1.0);
+    final no = label?.call(p.trainNo) ?? p.trainNo;
+    final arriving = slot <= selected;
     result.add(
-      GraphTrain(trainNo: label?.call(p.trainNo) ?? p.trainNo, slot: slot, arriving: slot <= selected, position: p),
+      GraphTrain(
+        trainNo: no,
+        slot: slot,
+        arriving: arriving,
+        position: p,
+        etaSeconds: arriving && eta != null ? eta[no] : null,
+      ),
     );
   }
   result.sort((a, b) => a.slot.compareTo(b.slot));
@@ -71,7 +87,7 @@ class LineGraph extends StatelessWidget {
   final String title;
 
   static const double minSlotWidth = 48;
-  static const double height = 132;
+  static const double height = 150;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +143,7 @@ class _LineGraphPainter extends CustomPainter {
   final String title;
   final Color line, text, muted, arriving, departed, onTrain, surface;
 
-  static const double lineY = 60, pad = 24;
+  static const double lineY = 78, pad = 24;
 
   double _x(Size size, double slot) {
     final n = stations.length;
@@ -192,6 +208,9 @@ class _LineGraphPainter extends CustomPainter {
       );
       canvas.drawRRect(rect, Paint()..color = color);
       tp.paint(canvas, Offset(x - tp.width / 2, lineY - 21 - tp.height / 2));
+      // 고른 역까지 남은 시간 (번호표 위)
+      final eta = t.etaText;
+      if (eta != null) _label(canvas, eta, Offset(x, lineY - 46), arriving, 12, bold: true);
     }
   }
 

@@ -109,3 +109,15 @@ public sealed record RouteSearchResponse(
     string Source,
     IReadOnlyList<RouteMatch> Routes,
     IReadOnlyList<string> Warnings);
+
+/// <summary>노선지도: 노선의 정류장을 순서대로</summary>
+public sealed record RouteStopsResponse(
+    string Source,
+    string Region,
+    string RouteId,
+    IReadOnlyList<RouteStopItem> Stops);
+
+public sealed record RouteStopItem(
+    int Seq,                    // 노선 안 순서
+    bool IsTurn,                // 회차 정류장
+    BusStop Stop);

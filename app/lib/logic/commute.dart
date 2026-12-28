@@ -165,3 +165,10 @@ List<({String direction, List<SubwayArrival> trains})> arrivalsByChosenDirection
       (direction: d, trains: trains.where((t) => t.direction == d).toList()),
   ];
 }
+
+/// 노선 그래프 열차에 붙일 "고른 역까지 남은 초": 화면용 열차번호 → 초. [direction]이 null이면 모든 방향.
+Map<String, int> etaByTrain(String line, Iterable<SubwayArrival> arrivals, {String? direction}) => {
+  for (final t in arrivals)
+    if (t.secondsToArrival != null && (direction == null || t.direction == direction))
+      displayTrainNo(line, t.trainNo): t.secondsToArrival!,
+};

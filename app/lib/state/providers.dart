@@ -52,6 +52,27 @@ class FavoritesNotifier extends Notifier<List<FavoriteGroup>> {
         : items.where((i) => i.key != item.key).toList(),
   );
 
+  /// 수정: [old]를 [updated]로 바꾸고 [groupIds] 그룹에만 남깁니다. 있던 자리는 그대로 둡니다.
+  /// 바꾼 결과가 다른 항목과 같은 역·정류장이면 하나로 합칩니다.
+  void replaceItem(FavoriteItem old, FavoriteItem updated, Set<String> groupIds) {
+    state = [for (final g in state) g.copyWith(items: _replaced(g.items, old, updated, groupIds.contains(g.id)))];
+    saveFavorites(ref.read(sharedPrefsProvider), state);
+  }
+
+  static List<FavoriteItem> _replaced(List<FavoriteItem> items, FavoriteItem old, FavoriteItem updated, bool keep) {
+    final at = items.indexWhere((i) => i.key == old.key);
+    final rest = items.where((i) => i.key != old.key && i.key != updated.key).toList();
+    if (!keep) return rest;
+    final pos = at < 0 ? rest.length : at.clamp(0, rest.length);
+    return [...rest]..insert(pos, updated);
+  }
+
+  /// 홈의 즐겨찾기 묶음에 넣거나 뺍니다 (편집 화면의 별 버튼)
+  void togglePinned(FavoriteItem item) {
+    final pinned = state.firstWhere((g) => g.isPinned, orElse: () => FavoriteGroup.pinned);
+    setMembership(pinned.id, item, !pinned.items.any((i) => i.key == item.key));
+  }
+
   /// 모든 그룹에서 지웁니다
   void removeEverywhere(FavoriteItem item) {
     for (final g in state) {
@@ -82,8 +103,13 @@ final groupOverrideProvider = NotifierProvider<GroupOverrideNotifier, String?>(G
 final activeGroupProvider = Provider<FavoriteGroup>((ref) {
   final groups = ref.watch(favoritesProvider);
   final id = ref.watch(groupOverrideProvider) ?? autoGroupId(ref.watch(clockProvider)(), ref.watch(settingsProvider));
-  return groups.firstWhere((g) => g.id == id, orElse: () => groups.first);
+  return groups.firstWhere((g) => g.id == id, orElse: () => groups.firstWhere((g) => !g.isPinned));
 });
+
+/// 홈 맨 위 "즐겨찾기" 묶음
+final pinnedGroupProvider = Provider<FavoriteGroup>(
+  (ref) => ref.watch(favoritesProvider).firstWhere((g) => g.isPinned, orElse: () => FavoriteGroup.pinned),
+);
 
 // ── 서버 호출 ──────────────────────────────────────────
 final apiProvider = Provider<RelayApi>((ref) => RelayApi(ref.watch(settingsProvider.select((s) => s.serverUrl))));
@@ -112,6 +138,13 @@ final busArrivalsProvider = FutureProvider.autoDispose.family<BusArrivals, BusKe
   _refreshOnTick(ref);
   return ref.watch(apiProvider).busArrivals(key.region, key.stationId);
 });
+
+typedef RouteKey = ({String region, String routeId});
+
+/// 노선지도의 정류장 목록. 자주 바뀌지 않아 자동 새로고침하지 않습니다 (서버도 하루 캐시).
+final routeStopsProvider = FutureProvider.autoDispose.family<RouteStops, RouteKey>(
+  (ref, key) => ref.watch(apiProvider).routeStops(key.region, key.routeId),
+);
 
 // ── 화면 사이 이동 ─────────────────────────────────────
 /// 아래 탭: 0 홈, 1 지하철, 2 버스, 3 설정
