@@ -66,6 +66,20 @@ class _LineFullScreenState extends ConsumerState<LineFullScreen> {
               .take(2)
               .toList()
         : const <SubwayArrival>[];
+    // 도착 정보에 빠졌지만 위치로는 오고 있는 열차 (예: 1호선 신창·천안행)
+    final arrivalNos = {
+      if (arrivals.hasValue)
+        for (final t in arrivals.requireValue.trains)
+          if (t.lineName.isEmpty || t.lineName == line) displayTrainNo(line, t.trainNo),
+    };
+    final missing =
+        selIdx < 0 || !arrivals.hasValue
+              ? const <({GraphTrain train, int away})>[]
+              : [
+                  for (final t in trainsMissingFromArrivals(trains, arrivalNos))
+                    (train: t, away: stationsAway(t, selIdx)),
+                ]
+          ..sort((a, b) => a.away.compareTo(b.away));
 
     // 처음 열 때(또는 갈래·방향을 바꿀 때) 고른 역이 화면 가운데쯤 오게
     if (!scrolled && positions.hasValue && selIdx >= 0) {
@@ -143,6 +157,7 @@ class _LineFullScreenState extends ConsumerState<LineFullScreen> {
                         selected: i == selIdx,
                         trains: trains.where((t) => t.slot == i.toDouble()).toList(),
                         coming: i == selIdx ? coming : null,
+                        missing: i == selIdx ? missing.take(2).toList() : const [],
                         comingLoaded: arrivals.hasValue,
                       ),
                       if (i < stations.length - 1 && trains.any((t) => t.slot == i + 0.5))
@@ -173,6 +188,7 @@ class _StationRow extends StatelessWidget {
     required this.trains,
     this.coming,
     this.comingLoaded = false,
+    this.missing = const [],
   });
 
   final String name;
@@ -180,6 +196,9 @@ class _StationRow extends StatelessWidget {
   final List<GraphTrain> trains;
   final List<SubwayArrival>? coming;
   final bool comingLoaded;
+
+  /// 도착 정보에 없고 위치로만 보이는 오는 열차
+  final List<({GraphTrain train, int away})> missing;
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +240,7 @@ class _StationRow extends StatelessWidget {
                           : theme.textTheme.bodyLarge,
                     ),
                     if (coming != null && comingLoaded)
-                      if (coming!.isEmpty)
+                      if (coming!.isEmpty && missing.isEmpty)
                         Text('이 방향 도착 예정 열차가 없어요', style: theme.textTheme.bodySmall)
                       else
                         for (final t in coming!)
@@ -237,6 +256,23 @@ class _StationRow extends StatelessWidget {
                             ),
                             style: theme.textTheme.bodyMedium,
                           ),
+                    for (final m in missing)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: m.away == 0 ? '곧 도착' : '${m.away}역 전',
+                              style: TextStyle(color: cs.error, fontWeight: FontWeight.bold),
+                            ),
+                            TextSpan(
+                              text:
+                                  ' · ${m.train.position?.destination ?? ''}행'
+                                  '${m.train.position?.isExpress == true ? ' (급행)' : ''} · 위치 정보',
+                            ),
+                          ],
+                        ),
+                        style: theme.textTheme.bodyMedium,
+                      ),
                   ],
                 ),
               ),

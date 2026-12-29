@@ -110,7 +110,7 @@ class _StationDetail extends ConsumerWidget {
     final selected = officialStation(fav.station);
 
     // 방향별 그래프 데이터
-    final graphs = <({String dir, List<LineStation> stations, List<GraphTrain> trains})>[];
+    final graphs = <({String dir, List<LineStation> stations, int sel, List<GraphTrain> trains})>[];
     if (lineInfo != null && positions != null && positions.hasValue) {
       for (final d in dirs) {
         final w = directionWindow(lineInfo, fav.station, d, before: before);
@@ -119,6 +119,7 @@ class _StationDetail extends ConsumerWidget {
         graphs.add((
           dir: d,
           stations: w,
+          sel: sel,
           trains: placeDirectionTrains(
             w,
             positions.requireValue.trains,
@@ -131,6 +132,15 @@ class _StationDetail extends ConsumerWidget {
       }
     }
     final gone = [for (final g in graphs) ...g.trains.where((t) => !t.arriving)];
+    // 도착 정보에 빠졌지만 열차 위치로는 이 역에 오고 있는 열차 (방향별)
+    final arrivalNos = {for (final t in lineTrains) displayTrainNo(fav.line, t.trainNo)};
+    final missing = {
+      for (final g in graphs)
+        g.dir: [
+          for (final t in trainsMissingFromArrivals(g.trains, arrivalNos)) (train: t, away: stationsAway(t, g.sel)),
+        ],
+    };
+    final missingCount = missing.values.fold(0, (n, l) => n + l.length);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -198,7 +208,7 @@ class _StationDetail extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: AsyncView(
             value: arrivals,
-            builder: (data) => lineTrains.isEmpty
+            builder: (data) => lineTrains.isEmpty && missingCount == 0
                 ? Padding(
                     padding: const EdgeInsets.all(8),
                     // 역 전체에 열차가 하나도 없으면 역 이름이 API와 다를 가능성이 큽니다.
@@ -219,10 +229,13 @@ class _StationDetail extends ConsumerWidget {
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ),
-                        if (g.trains.isEmpty)
+                        if (g.trains.isEmpty && (missing[g.direction]?.isEmpty ?? true))
                           const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 4), child: Text('이 방향 도착 예정 열차가 없어요.'))
-                        else
+                        else ...[
                           for (final t in g.trains) _ArrivalTile(train: t, station: fav.station, line: fav.line),
+                          for (final m in missing[g.direction] ?? const <({GraphTrain train, int away})>[])
+                            _PositionOnlyTile(train: m.train, away: m.away, direction: g.direction),
+                        ],
                       ],
                     ],
                   ),
@@ -257,6 +270,30 @@ String _groupTitle(LineInfo? line, String station, String direction, List<Subway
   final next = line == null ? null : directionWindow(line, station, direction, before: 0)?.last.name;
   final towards = next ?? (trains.isEmpty ? null : trains.first.towards);
   return towards == null ? directionTitle(direction) : '${directionTitle(direction)} · $towards 방면';
+}
+
+/// 도착 정보에는 없고 열차 위치로만 보이는 열차. 남은 시간 대신 몇 역 전인지 씁니다.
+class _PositionOnlyTile extends StatelessWidget {
+  const _PositionOnlyTile({required this.train, required this.away, required this.direction});
+  final GraphTrain train;
+  final int away;
+  final String direction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = train.position;
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.only(left: 16, right: 16),
+      leading: CircleAvatar(radius: 16, child: Text(direction.isEmpty ? '?' : direction.substring(0, 1))),
+      title: Text('${p?.destination ?? ''}행${p?.isExpress == true ? ' · 급행' : ''}'),
+      subtitle: Text('${train.trainNo} · 지금 ${p?.stationName ?? ''} ${p?.status ?? ''} · 위치 정보로 표시'),
+      trailing: Text(
+        away == 0 ? '곧 도착' : '$away역 전',
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
 }
 
 class _ArrivalTile extends ConsumerWidget {

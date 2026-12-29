@@ -69,6 +69,17 @@ List<GraphTrain> placeDirectionTrains(
   return result;
 }
 
+/// 고른 역으로 오는데 도착 정보(실시간 도착 API)에 빠진 열차.
+/// 서울시 도착 API는 한 방향에 몇 대만 주고 가까운 열차를 빼먹을 때가 있어(예: 1호선 신창행),
+/// 열차 위치 API로 보이는 열차를 목록에 보태려고 씁니다. [arrivalNos]는 화면용 열차번호입니다.
+List<GraphTrain> trainsMissingFromArrivals(List<GraphTrain> trains, Set<String> arrivalNos) => [
+  for (final t in trains)
+    if (t.arriving && !arrivalNos.contains(t.trainNo)) t,
+];
+
+/// 고른 역까지 몇 역 남았는지 (역 사이를 달리는 중이면 올림). 0이면 이 역에 진입·도착.
+int stationsAway(GraphTrain t, int selected) => (selected - t.slot).ceil().clamp(0, 999);
+
 /// 한 방향 노선 그래프. 왼쪽에서 오른쪽으로 열차가 달리고, 고른 역을 크게 표시합니다.
 class LineGraph extends StatelessWidget {
   const LineGraph({
