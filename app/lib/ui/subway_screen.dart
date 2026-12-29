@@ -109,37 +109,48 @@ class _StationDetail extends ConsumerWidget {
     final arrivalGroups = arrivalsByChosenDirection(lineTrains, lineInfo, fav.directions);
     final selected = officialStation(fav.station);
 
-    // 방향별 그래프 데이터
-    final graphs = <({String dir, List<LineStation> stations, int sel, List<GraphTrain> trains})>[];
+    // 방향별 그래프 데이터. 다가오는 쪽이 갈리는 역(예: 1호선 신도림 상행)은 갈래마다 그래프를 하나씩.
+    final graphs = <({String dir, String? via, List<LineStation> stations, int sel, List<GraphTrain> trains})>[];
     if (lineInfo != null && positions != null && positions.hasValue) {
       for (final d in dirs) {
-        final w = directionWindow(lineInfo, fav.station, d, before: before);
-        if (w == null) continue;
-        final sel = w.indexWhere((st) => st.key == stationKey(selected));
-        graphs.add((
-          dir: d,
-          stations: w,
-          sel: sel,
-          trains: placeDirectionTrains(
-            w,
-            positions.requireValue.trains,
-            d,
-            sel,
-            label: (no) => displayTrainNo(fav.line, no),
-            eta: etaByTrain(fav.line, lineTrains, direction: d),
-          ),
-        ));
+        for (final w in directionWindows(fav.line, fav.station, d, before: before)) {
+          final sel = w.stations.indexWhere((st) => st.key == stationKey(selected));
+          graphs.add((
+            dir: d,
+            via: w.via,
+            stations: w.stations,
+            sel: sel,
+            trains: placeDirectionTrains(
+              w.stations,
+              positions.requireValue.trains,
+              d,
+              sel,
+              label: (no) => displayTrainNo(fav.line, no),
+              eta: etaByTrain(fav.line, lineTrains, direction: d),
+            ),
+          ));
+        }
       }
     }
-    final gone = [for (final g in graphs) ...g.trains.where((t) => !t.arriving)];
+    // 갈래 그래프가 둘이면 갈리기 전 구간 열차가 양쪽에 나오므로 열차번호로 한 번만
+    final goneNos = <String>{};
+    final gone = [
+      for (final g in graphs)
+        for (final t in g.trains)
+          if (!t.arriving && goneNos.add(t.trainNo)) t,
+    ];
     // 도착 정보에 빠졌지만 열차 위치로는 이 역에 오고 있는 열차 (방향별)
     final arrivalNos = {for (final t in lineTrains) displayTrainNo(fav.line, t.trainNo)};
-    final missing = {
-      for (final g in graphs)
-        g.dir: [
-          for (final t in trainsMissingFromArrivals(g.trains, arrivalNos)) (train: t, away: stationsAway(t, g.sel)),
-        ],
-    };
+    final missing = <String, List<({GraphTrain train, int away})>>{};
+    final missingNos = <String>{};
+    for (final g in graphs) {
+      for (final t in trainsMissingFromArrivals(g.trains, arrivalNos)) {
+        if (missingNos.add(t.trainNo)) (missing[g.dir] ??= []).add((train: t, away: stationsAway(t, g.sel)));
+      }
+    }
+    for (final l in missing.values) {
+      l.sort((a, b) => a.away.compareTo(b.away));
+    }
     final missingCount = missing.values.fold(0, (n, l) => n + l.length);
 
     return Column(
@@ -180,7 +191,9 @@ class _StationDetail extends ConsumerWidget {
                             stations: g.stations,
                             selected: selected,
                             trains: g.trains,
-                            title: '${directionTitle(g.dir)} · ${g.stations.last.name} 방면',
+                            title:
+                                '${directionTitle(g.dir)} · ${g.stations.last.name} 방면'
+                                '${g.via == null ? '' : ' · ${g.via} 쪽에서 오는 열차'}',
                           ),
                         ),
                     ],

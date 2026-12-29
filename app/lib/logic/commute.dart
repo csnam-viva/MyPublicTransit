@@ -172,3 +172,38 @@ Map<String, int> etaByTrain(String line, Iterable<SubwayArrival> arrivals, {Stri
     if (t.secondsToArrival != null && (direction == null || t.direction == direction))
       displayTrainNo(line, t.trainNo): t.secondsToArrival!,
 };
+
+/// 한 방향 그래프 창을 갈래별로 돌려줍니다 (1호선 경부선·경인선, 5호선 하남·마천처럼 갈리는 노선).
+/// 고른 역으로 "다가오는 쪽"이 갈래마다 다를 때만 여러 개이고, 같으면 하나로 합칩니다.
+/// 지나간 쪽(after)만 다르면 첫 갈래를 씁니다. [via]는 갈리는 곳 너머 첫 역(예: 가산디지털단지, 구일)이고 창이 하나면 null.
+List<({List<LineStation> stations, String? via})> directionWindows(
+  String line,
+  String station,
+  String direction, {
+  required int before,
+  int after = 1,
+}) {
+  final key = stationKey(officialStation(station));
+  final windows = <List<LineStation>>[];
+  final approaches = <String>{};
+  for (final v in lineVariants[line] ?? const <LineInfo>[]) {
+    final w = directionWindow(v, station, direction, before: before, after: after);
+    if (w == null) continue;
+    final sel = w.indexWhere((s) => s.key == key);
+    final approach = w.take(sel + 1).map((s) => s.key).join('>');
+    if (approaches.add(approach)) windows.add(w);
+  }
+  if (windows.length <= 1) return [for (final w in windows) (stations: w, via: null)];
+
+  // 고른 역에서 거꾸로 올라가며 모든 창이 같은 역 수 → 그다음 역이 갈래 이름
+  List<LineStation> approachOf(List<LineStation> w) =>
+      w.take(w.indexWhere((s) => s.key == key) + 1).toList().reversed.toList();
+  final rev = windows.map(approachOf).toList();
+  var common = 0;
+  while (rev.every((r) => r.length > common && r[common].key == rev.first[common].key)) {
+    common++;
+  }
+  return [
+    for (final (i, w) in windows.indexed) (stations: w, via: rev[i].length > common ? rev[i][common].name : null),
+  ];
+}
