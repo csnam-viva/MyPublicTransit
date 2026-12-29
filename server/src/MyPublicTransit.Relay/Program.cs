@@ -1,4 +1,5 @@
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Unicode;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics;
@@ -16,6 +17,9 @@ builder.Services.Configure<TransitOptions>(builder.Configuration.GetSection(Tran
 var timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue($"{TransitOptions.Section}:TimeoutSeconds", 10));
 
 builder.Services.Configure<RateLimitOptions>(builder.Configuration.GetSection(RateLimitOptions.Section));
+builder.Services.Configure<SnapshotOptions>(builder.Configuration.GetSection(SnapshotOptions.Section));
+builder.Services.AddSingleton<SnapshotStore>();
+builder.Services.AddHostedService<SnapshotMaintenance>();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -74,7 +78,8 @@ builder.Services.AddScoped(sp => new TransitService(
     liveBus: sp.GetRequiredService<LiveBusSource>(),
     mockBus: sp.GetRequiredService<MockBusSource>(),
     sp.GetRequiredService<TimeProvider>(),
-    sp.GetRequiredService<DailyQuota>()));
+    sp.GetRequiredService<DailyQuota>(),
+    sp.GetRequiredService<SnapshotStore>()));
 
 builder.Services.AddTransient<LiveStopSource>();
 builder.Services.AddSingleton<MockStopSource>();
@@ -109,7 +114,7 @@ app.UseRateLimiter();
         o.UseMock?.ToString() ?? "비움");
 }
 
-app.MapGet("/health", (HttpContext http, TransitService svc, IOptions<TransitOptions> opt, DailyQuota quota, IHostEnvironment env) => Results.Ok(new
+app.MapGet("/health", (HttpContext http, TransitService svc, IOptions<TransitOptions> opt, DailyQuota quota, SnapshotStore snapshots, IHostEnvironment env) => Results.Ok(new
 {
     status = "ok",
     subway = svc.SubwayMode,
@@ -124,6 +129,9 @@ app.MapGet("/health", (HttpContext http, TransitService svc, IOptions<TransitOpt
     subwayDailyLimit = opt.Value.SubwayDailyLimit,
     // Funnel·Tunnel을 거쳐 온 요청이면 true. false면 IP별 호출 제한이 모든 사용자를 한 IP로 셉니다. IP 값은 내보내지 않습니다.
     viaProxy = http.Request.Headers.ContainsKey("X-Original-For") || http.Request.Headers.ContainsKey("X-Forwarded-For"),
+    // 원본 응답·"이상해요" 기록 보관 여부
+    snapshots = snapshots.Enabled,
+    snapshotsWritable = snapshots.Writable,
 }));
 
 var api = app.MapGroup("/api").RequireRateLimiting(RateLimitPolicy);
@@ -175,6 +183,28 @@ api.MapGet("/bus/routes/search", async (string? q, double? lat, double? lng, Sto
     if (lat is { } la && lng is { } ln && (la is < 33 or > 39 || ln is < 124 or > 132))
         return Results.BadRequest("한국 안의 위도·경도를 넣으세요.");
     return Results.Ok(await svc.SearchRoutesAsync(q, lat, lng, ct));
+});
+
+// 앱의 "이상해요": 그 시각 앱이 보여 준 목록과 메모를 서버 기록 폴더에 남깁니다. 크기·하루 개수 제한이 있습니다.
+api.MapPost("/reports", async (HttpRequest req, SnapshotStore store, IOptions<SnapshotOptions> opt, CancellationToken ct) =>
+{
+    var max = opt.Value.MaxReportBytes;
+    if (req.ContentLength is null or 0) return Results.BadRequest("기록 내용이 없어요.");
+    if (req.ContentLength > max) return Results.Problem(statusCode: 413, title: "기록이 너무 커요", detail: $"{max / 1024}KB까지 받아요.");
+    JsonElement body;
+    try
+    {
+        body = await JsonSerializer.DeserializeAsync<JsonElement>(req.Body, cancellationToken: ct);
+    }
+    catch (JsonException)
+    {
+        return Results.BadRequest("기록 형식이 JSON이 아니에요.");
+    }
+    if (body.ValueKind != JsonValueKind.Object) return Results.BadRequest("기록 형식이 JSON 객체가 아니에요.");
+    var (savedAt, problem) = store.SaveReport(body);
+    return savedAt is null
+        ? Results.Problem(statusCode: 503, title: "기록하지 못했어요", detail: problem)
+        : Results.Ok(new { savedAt });
 });
 
 // 노선지도: 노선의 정류장 전체를 순서대로. 예: /api/bus/routes/seoul/100100025/stops

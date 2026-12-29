@@ -20,7 +20,8 @@ public sealed class TransitService(
     IBusSource liveBus,
     IBusSource mockBus,
     TimeProvider clock,
-    DailyQuota? subwayQuota = null)
+    DailyQuota? subwayQuota = null,
+    SnapshotStore? snapshots = null)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 
@@ -33,13 +34,13 @@ public sealed class TransitService(
     public async Task<SubwayArrivalsResponse> GetSubwayArrivalsAsync(string station, CancellationToken ct)
     {
         station = StationNames.Normalize(station);
-        var (json, fetchedAt) = await CachedAsync($"subway:arr:{station}", () => CountSubway(() => Subway.GetArrivalsJsonAsync(station, ct)));
+        var (json, fetchedAt) = await CachedAsync($"subway:arr:{station}", () => CountSubway("subway-arrivals", station, () => Subway.GetArrivalsJsonAsync(station, ct)));
         return new(station, SubwayMode, fetchedAt, SeoulSubwayParser.ParseArrivals(json, clock.GetUtcNow()));
     }
 
     public async Task<TrainPositionsResponse> GetTrainPositionsAsync(string line, CancellationToken ct)
     {
-        var (json, fetchedAt) = await CachedAsync($"subway:pos:{line}", () => CountSubway(() => Subway.GetPositionsJsonAsync(line, ct)));
+        var (json, fetchedAt) = await CachedAsync($"subway:pos:{line}", () => CountSubway("subway-positions", line, () => Subway.GetPositionsJsonAsync(line, ct)));
         return new(line, SubwayMode, fetchedAt, SeoulSubwayParser.ParsePositions(json));
     }
 
@@ -86,11 +87,17 @@ public sealed class TransitService(
         return new(BusMode, BusParser.ParseSeoulNearby(json));
     }
 
-    /// <summary>실제 지하철 API를 부를 때만 하루 횟수를 셉니다. 예시 응답(mock)은 세지 않습니다.</summary>
-    private Task<string> CountSubway(Func<Task<string>> fetch)
+    /// <summary>
+    /// 실제 지하철 API를 부를 때만 하루 횟수를 세고, 기록 기능이 켜져 있으면 원본 응답을 보관합니다.
+    /// 예시 응답(mock)은 세지도 보관하지도 않습니다. 캐시에서 나간 응답은 여기를 지나지 않습니다.
+    /// </summary>
+    private async Task<string> CountSubway(string kind, string key, Func<Task<string>> fetch)
     {
-        if (!Opt.MockSubway) subwayQuota?.Take();
-        return fetch();
+        if (Opt.MockSubway) return await fetch();
+        subwayQuota?.Take();
+        var json = await fetch();
+        snapshots?.SaveRaw(kind, key, json);
+        return json;
     }
 
     /// <summary>같은 키를 동시에 여러 번 물어도 공공 API는 한 번만 부릅니다.</summary>

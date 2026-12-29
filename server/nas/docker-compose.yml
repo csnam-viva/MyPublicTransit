@@ -16,4 +16,11 @@ services:
       RateLimit__PermitLimit: ${RateLimit__PermitLimit:-120}
       RateLimit__WindowSeconds: ${RateLimit__WindowSeconds:-60}
       Transit__SubwayDailyLimit: ${Transit__SubwayDailyLimit:-900}
+      # 실제와 다를 때 분석용: 지하철 원본 응답과 앱 "이상해요" 기록을 data/snapshots에 3일 보관 (끄려면 false)
+      Snapshot__Enabled: ${Snapshot__Enabled:-true}
+      Snapshot__Directory: /app/data/snapshots
+      Snapshot__KeepDays: ${Snapshot__KeepDays:-3}
+    # 기록 폴더: 이 nas 폴더 안의 data. 컨테이너 사용자(1654)가 쓸 수 있어야 합니다 (docs/snapshots.md).
+    volumes:
+      - ./data:/app/data
     restart: unless-stopped

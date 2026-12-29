@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/line_stations.dart';
 import '../logic/commute.dart';
+import '../logic/report.dart';
 import '../models/favorites.dart';
 import '../models/transit.dart';
 import '../state/providers.dart';
@@ -254,6 +255,37 @@ class _StationDetail extends ConsumerWidget {
                   ),
           ),
         ),
+        // 실제와 다를 때: 지금 화면을 서버에 기록해 두면 나중에 공공 API 원본과 맞춰 볼 수 있습니다.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('이상해요 · 지금 화면 기록'),
+              onPressed: () => _reportOdd(
+                context,
+                ref,
+                buildSubwayReport(
+                  fav: fav,
+                  appTime: ref.read(clockProvider)(),
+                  arrivals: arrivals.hasValue ? arrivals.requireValue : null,
+                  positions: positions != null && positions.hasValue ? positions.requireValue : null,
+                  graphs: [
+                    for (final g in graphs)
+                      (
+                        direction: g.dir,
+                        via: g.via,
+                        stations: [for (final st in g.stations) st.name],
+                        trains: g.trains,
+                      ),
+                  ],
+                  missing: [for (final l in missing.values) ...l],
+                ),
+              ),
+            ),
+          ),
+        ),
         if (graphs.isNotEmpty) ...[
           const SectionTitle('출발한 열차'),
           Padding(
@@ -276,6 +308,61 @@ class _StationDetail extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// 메모를 받아 "이상해요" 기록을 서버로 보냅니다.
+Future<void> _reportOdd(BuildContext context, WidgetRef ref, Map<String, dynamic> report) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final text = await showDialog<String>(context: context, builder: (_) => const _ReportDialog());
+  if (text == null) return;
+  try {
+    final saved = await ref.read(apiProvider).sendReport({...report, if (text.isNotEmpty) 'note': text});
+    messenger.showSnackBar(
+      SnackBar(content: Text('${saved == null ? '' : '${formatTime(saved)}에 '}기록했어요. NAS 기록 폴더에 남아요.')),
+    );
+  } on Exception catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('기록하지 못했어요: $e')));
+  }
+}
+
+/// "이상해요" 메모 창. 기록을 누르면 메모(빈 문자열 가능), 취소면 null을 돌려줍니다.
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog();
+
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('이상해요'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('지금 화면의 도착 목록과 그래프를 서버에 기록해요. 서버에 남은 공공 API 원본과 나중에 맞춰 볼 수 있어요.'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _note,
+          maxLength: 200,
+          decoration: const InputDecoration(labelText: '무엇이 달랐나요? (선택)', hintText: '예: 신창행이 안 보여요'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+      FilledButton(onPressed: () => Navigator.pop(context, _note.text.trim()), child: const Text('기록')),
+    ],
+  );
 }
 
 /// 도착 예정 묶음 제목: "내선순환 · 교대 방면". 순서표가 없으면 열차의 방면 정보를 씁니다.

@@ -125,6 +125,14 @@ class FakeApi extends RelayApi {
     });
   }
 
+  final reports = <Map<String, dynamic>>[];
+
+  @override
+  Future<DateTime?> sendReport(Map<String, dynamic> report) async {
+    reports.add(report);
+    return DateTime.parse('2026-12-17T08:13:00+09:00');
+  }
+
   int routeStopsCalls = 0;
 
   @override
