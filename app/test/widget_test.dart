@@ -19,7 +19,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {DateTime? now}) async {
 final vertical = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
 
 void main() {
-  testWidgets('홈: 출근 그룹, 양방향 열차, 지금 나가면, 내 버스', (tester) async {
+  testWidgets('홈: 출근 그룹, 양방향 열차, 내 버스', (tester) async {
     await pumpApp(tester);
 
     expect(find.text('강남역 · 2호선'), findsOneWidget);
@@ -30,9 +30,9 @@ void main() {
     expect(find.text('6분'), findsOneWidget); // 360초
     expect(find.text('${formatTime(FakeApi.fetched)} 갱신'), findsNWidgets(2));
     expect(find.text('예시 데이터'), findsNWidgets(2));
-    // 도보 5분: 외선은 6분 뒤 열차, 내선은 10분 뒤 열차
-    expect(find.text('지금 나가면 6분 뒤 성수행을 탈 수 있어요'), findsOneWidget);
-    expect(find.text('지금 나가면 10분 뒤 성수행을 탈 수 있어요'), findsOneWidget);
+    // "지금 나가면 … 탈 수 있어요" 줄은 홈에서 뺐어요 (사용자 요청, 공간 절약)
+    expect(find.textContaining('지금 나가면'), findsNothing);
+    expect(find.text('나갈 때 알림'), findsNothing);
     // 내 버스 146만 (740은 내 버스가 아님)
     expect(find.text('146'), findsOneWidget);
     expect(find.text('740'), findsNothing);
